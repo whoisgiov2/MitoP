@@ -1,0 +1,153 @@
+/* === KEYFRAMES Y ACCESIBILIDAD DE MOVIMIENTO === */
+@keyframes deslizarDesdeAbajo {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes deslizarDesdeArriba {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes flotarArriba {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+@keyframes destelloGolpe {
+  0% { background-color: rgba(245, 101, 101, 0.35); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes destelloBlanco {
+  0% { background-color: rgba(255, 255, 255, 0.65); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes flotarCritico {
+  0% { opacity: 1; transform: translateY(0) scale(1.22); }
+  100% { opacity: 0; transform: translateY(-28px) scale(1); }
+}
+
+@keyframes sacudidaDuelo {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(calc(-1 * var(--sac-amp)), calc(0.5 * var(--sac-amp))); }
+  40% { transform: translate(var(--sac-amp), calc(-0.5 * var(--sac-amp))); }
+  60% { transform: translate(calc(-0.7 * var(--sac-amp)), calc(-0.4 * var(--sac-amp))); }
+  80% { transform: translate(calc(0.6 * var(--sac-amp)), calc(0.4 * var(--sac-amp))); }
+}
+
+@keyframes introJefeEntrada {
+  0% { opacity: 0; transform: scale(1.08); }
+  20% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes entradaCartaEpica {
+  0% { opacity: 0; transform: translateY(22px) scale(0.82); }
+  55% { opacity: 1; transform: translateY(-4px) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cartaEmbestida {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-10px) scale(1.04); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes cartaImpacto {
+  0% { transform: translateX(0); filter: brightness(1.6); }
+  35% { transform: translateX(-4px); }
+  70% { transform: translateX(4px); }
+  100% { transform: translateX(0); filter: brightness(1); }
+}
+
+@keyframes pulsoRequisito {
+  0%, 100% { box-shadow: 0 0 0 2px #22d3ee, 0 0 8px rgba(34, 211, 238, 0.45); }
+  50% { box-shadow: 0 0 0 2px #facc15, 0 0 14px rgba(250, 204, 21, 0.65); }
+}
+
+@keyframes destelloRegeneracion {
+  0% { background-color: rgba(72, 187, 120, 0.32); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes destelloBerserk {
+  0% { background-color: rgba(249, 115, 22, 0.34); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes destelloVeneno {
+  0% { background-color: rgba(168, 85, 247, 0.34); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes destelloEscudo {
+  0% { background-color: rgba(59, 130, 246, 0.34); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes destelloQuemadura {
+  0% { background-color: rgba(234, 88, 12, 0.34); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes destelloDebilitar {
+  0% { background-color: rgba(234, 179, 8, 0.32); }
+  100% { background-color: #10141d; }
+}
+
+@keyframes sacudidaFuerte {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes transicionTurno {
+  0% { transform: scale(1.12); border-color: #facc15; }
+  100% { transform: scale(1); }
+}
+
+@keyframes romperEscudo {
+  0% { transform: scale(1.06); background-color: #744210; border-color: #facc15; }
+  100% { transform: scale(1); }
+}
+
+@keyframes jefeVulnerable {
+  0% { box-shadow: 0 0 0 3px #facc15; }
+  50% { box-shadow: 0 0 18px 2px #48bb78; }
+  100% { box-shadow: none; }
+}
+
+
+@keyframes pulsoContador {
+  0% { transform: scale(1); background-color: #12151c; }
+  45% { transform: scale(1.16); background-color: #744210; border-color: #facc15; }
+  100% { transform: scale(1); background-color: #12151c; }
+}
+
+@keyframes cartaSubirGirar {
+  0% { opacity: 0; transform: translateY(38px) rotateY(180deg) scale(0.55); }
+  55% { opacity: 1; transform: translateY(-6px) rotateY(-12deg) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
+}
+
+body.reducir-efectos *,
+body.reducir-efectos *::before,
+body.reducir-efectos *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

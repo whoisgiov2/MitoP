@@ -1,0 +1,700 @@
+/* === ESTILOS BASE, INVENTARIO, MAZO Y VESTUARIO === */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #12151c;
+  color: #e2e8f0;
+  font-family: monospace;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+}
+
+#layout-principal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+  max-width: 1280px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+#zona-juego {
+  flex: 1 1 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 320px;
+}
+
+#contenedor-canvas {
+  position: relative;
+  background-color: #0b0d12;
+  border: 2px solid #2d3748;
+  padding: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 100%;
+}
+
+#juego-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#notificacion {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  width: calc(100% - 24px);
+  max-width: 520px;
+  background-color: rgba(17, 24, 39, 0.95);
+  border: 2px solid #ecc94b;
+  color: #f7fafc;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms ease, transform 220ms ease, visibility 220ms ease;
+  z-index: 20;
+}
+
+#notificacion.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.notificacion-titulo {
+  color: #ecc94b;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+#barra-inferior {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background-color: #1a202c;
+  border: 1px solid #2d3748;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+#btn-reiniciar {
+  background-color: #9b2c2c;
+  color: #ffffff;
+  border: 1px solid #e53e3e;
+  padding: 6px 12px;
+  font-family: monospace;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#btn-reiniciar:hover {
+  background-color: #c53030;
+}
+
+#panel-inventario {
+  flex: 0 1 320px;
+  width: 100%;
+  background-color: #1a202c;
+  border: 2px solid #2d3748;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#encabezado-inventario {
+  border-bottom: 1px solid #2d3748;
+  padding-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#encabezado-inventario h2 {
+  font-size: 15px;
+  color: #ecc94b;
+}
+
+#contador-cartas {
+  font-size: 13px;
+  color: #cbd5e0;
+}
+
+#lista-inventario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.inventario-vacio {
+  font-size: 13px;
+  color: #a0aec0;
+  line-height: 1.4;
+}
+
+.tarjeta-carta {
+  background-color: #12151c;
+  border: 1px solid #4a5568;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tarjeta-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tarjeta-nombre {
+  font-size: 14px;
+  font-weight: bold;
+  color: #f7fafc;
+}
+
+.etiqueta-rareza {
+  padding: 1px 6px;
+  border: 1px solid #718096;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.rareza-comun {
+  color: #cbd5e0;
+  border-color: #718096;
+}
+
+.rareza-rara {
+  color: #63b3ed;
+  border-color: #3182ce;
+}
+
+.rareza-epica {
+  color: #ecc94b;
+  border-color: #d69e2e;
+}
+
+.tarjeta-meta {
+  color: #a0aec0;
+}
+
+.tarjeta-descripcion {
+  color: #e2e8f0;
+}
+
+.tarjeta-item {
+  margin-top: 2px;
+  padding-top: 5px;
+  border-top: 1px solid #2d3748;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbd5e0;
+}
+
+.muestra-color {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #ffffff;
+  flex-shrink: 0;
+}
+
+.oculto {
+  display: none !important;
+}
+
+#tabs-panel {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #2d3748;
+  padding-bottom: 8px;
+}
+
+.tab-btn {
+  flex: 1;
+  background-color: #12151c;
+  color: #a0aec0;
+  border: 1px solid #4a5568;
+  padding: 6px 8px;
+  font-family: monospace;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tab-btn.activa {
+  background-color: #2d3748;
+  color: #ecc94b;
+  border-color: #ecc94b;
+  font-weight: bold;
+}
+
+#vista-inventario,
+#vista-vestuario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#vestuario-preview-caja {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background-color: #12151c;
+  border: 1px solid #4a5568;
+  padding: 12px;
+}
+
+#vestuario-controles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+#vestuario-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#vestuario-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.btn-categoria {
+  flex: 1 1 auto;
+  background-color: #12151c;
+  color: #cbd5e0;
+  border: 1px solid #4a5568;
+  padding: 5px 6px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-categoria.activa {
+  background-color: #2b6cb0;
+  color: #ffffff;
+  border-color: #63b3ed;
+  font-weight: bold;
+}
+
+#vestuario-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+.tarjeta-vestuario {
+  background-color: #12151c;
+  border: 1px solid #4a5568;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tarjeta-vestuario.equipado {
+  border-color: #ecc94b;
+}
+
+.tarjeta-vestuario.seleccionado {
+  border-color: #63b3ed;
+  background-color: #192438;
+}
+
+.tarjeta-vestuario.bloqueado {
+  opacity: 0.78;
+}
+
+#vestuario-total-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  background-color: #12151c;
+  border: 1px solid #2d3748;
+  padding: 6px 8px;
+}
+
+#vestuario-detalle {
+  background-color: #12151c;
+  border: 1px solid #4a5568;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.vestuario-comparacion-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  padding: 2px 0;
+  border-bottom: 1px dashed #2d3748;
+}
+
+.delta-pos { color: #68d391; font-weight: bold; }
+.delta-neg { color: #fc8181; font-weight: bold; }
+.delta-eq { color: #a0aec0; }
+
+.vestuario-habilidad-caja {
+  background-color: #161b26;
+  border: 1px solid #2d3748;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.etiqueta-tipo-hab {
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border: 1px solid #4a5568;
+}
+
+.etiqueta-tipo-hab.activa {
+  color: #fefcbf;
+  border-color: #ecc94b;
+  background-color: #744210;
+}
+
+.etiqueta-tipo-hab.pasiva {
+  color: #c6f6d5;
+  border-color: #48bb78;
+  background-color: #1c4532;
+}
+
+.mini-sprite-canvas {
+  display: block;
+  background-color: #1a202c;
+  border: 1px solid #2d3748;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.vestuario-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vestuario-nombre {
+  font-weight: bold;
+  color: #f7fafc;
+}
+
+.vestuario-subtexto {
+  color: #a0aec0;
+  font-size: 11px;
+}
+
+.btn-equipar {
+  background-color: #2f855a;
+  color: #ffffff;
+  border: 1px solid #48bb78;
+  padding: 4px 8px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-equipar:hover {
+  background-color: #38a169;
+}
+
+.etiqueta-equipado {
+  color: #ecc94b;
+  border: 1px solid #ecc94b;
+  padding: 3px 7px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.barra-botones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#btn-duelo {
+  background-color: #2b6cb0;
+  color: #ffffff;
+  border: 1px solid #63b3ed;
+  padding: 6px 12px;
+  font-family: monospace;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#btn-duelo:hover {
+  background-color: #3182ce;
+}
+
+.btn-secundario {
+  background-color: #2d3748;
+  color: #e2e8f0;
+  border: 1px solid #718096;
+  padding: 5px 10px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-secundario:hover {
+  background-color: #4a5568;
+}
+
+.btn-primario {
+  background-color: #2f855a;
+  color: #ffffff;
+  border: 1px solid #48bb78;
+  padding: 5px 10px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-primario:hover {
+  background-color: #38a169;
+}
+
+.btn-primario:disabled,
+.btn-secundario:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tarjeta-stats {
+  color: #90cdf4;
+  font-size: 11px;
+}
+
+#acciones-inventario {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+#vista-armado-mazo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mazo-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: #12151c;
+  border: 1px solid #4a5568;
+  padding: 8px;
+}
+
+.mazo-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border: 1px dashed #4a5568;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.mazo-slot.ocupado {
+  border-style: solid;
+  border-color: #ecc94b;
+}
+
+#lista-cartas-mazo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+.mazo-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* === BARRA ECONOMIA, RELIQUIAS, MEJORAS, TIENDA Y PRECOMBATE === */
+#barra-economia {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background-color: #161d2b;
+  border: 1px solid #4a5568;
+  padding: 6px 10px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.eco-item strong {
+  color: #fde047;
+}
+
+@keyframes pulsoEconomiaAnim {
+  0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.65); }
+  50% { box-shadow: 0 0 12px 2px rgba(250, 204, 21, 0.55); }
+  100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+}
+
+#barra-economia.pulso-economia {
+  animation: pulsoEconomiaAnim 600ms ease-out;
+}
+
+#vista-reliquias,
+.reliquias-cuerpo,
+.reliquias-bolsa,
+.mejoras-lista,
+.tienda-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reliquias-carta-box,
+.reliquia-item {
+  background-color: #121722;
+  border: 1px solid #334155;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.reliquias-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.reliquia-slot {
+  border: 1px dashed #475569;
+  padding: 6px 8px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reliquia-slot.ocupada {
+  border-style: solid;
+  border-color: #facc15;
+}
+
+.mejora-comparacion {
+  font-size: 12px;
+  color: #93c5fd;
+  background-color: #0f172a;
+  padding: 5px 7px;
+  border: 1px solid #1e293b;
+}
+
+.tienda-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+
+.estratega-feedback {
+  font-size: 12px;
+  color: #fde047;
+  min-height: 16px;
+}
+
+#modal-tienda,
+#modal-precombate-jefe {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(5, 8, 15, 0.86);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 66;
+}
+
+#modal-tienda.oculto,
+#modal-precombate-jefe.oculto {
+  display: none;
+}
+
+.modal-dialogo-caja {
+  width: 100%;
+  max-width: 600px;
+  background-color: #161d2b;
+  border: 2px solid #ecc94b;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-dialogo-cabecera,
+.modal-dialogo-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+

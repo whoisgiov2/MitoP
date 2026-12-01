@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MitoCartas - Matriz de Prueba de Vestuario</title>
+  <link rel="stylesheet" href="../css/estilos.css">
+  <style>
+    body { padding: 14px; background: #0b0e14; color: #e2e8f0; font-family: system-ui, sans-serif; }
+    .qa-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; background: #141925; border: 1px solid #334155; padding: 10px 14px; }
+    .qa-banner { padding: 8px 12px; font-weight: bold; margin-bottom: 12px; border: 1px solid #48bb78; background: #1c4532; color: #9ae6b4; }
+    .qa-banner.error { border-color: #f56565; background: #4a1c1c; color: #feb2b2; }
+    .qa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; }
+    .qa-card { background: #141925; border: 1px solid #334155; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; text-align: center; }
+    .qa-card canvas { background: #1a202c; border: 1px solid #475569; image-rendering: pixelated; }
+  </style>
+</head>
+
+<body>
+  <header class="qa-header">
+    <div>
+      <strong style="color:#fde047;">Prueba de Encaje de Vestuario (48x64)</strong>
+      <div id="qa-resumen" class="tarjeta-meta">Analizando 153 ítems...</div>
+    </div>
+    <label>Categoría base:
+      <select id="qa-categoria"></select>
+    </label>
+    <label>Orientación:
+      <select id="qa-orientacion">
+        <option value="frente" selected>Frente</option>
+        <option value="perfil">Perfil</option>
+        <option value="espalda">Espalda</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:4px;">
+      <input type="checkbox" id="qa-rejilla" checked>
+      <span>Rejilla y zonas</span>
+    </label>
+  </header>
+
+  <div id="qa-validacion" class="qa-banner">Comprobando reglas de ocultamiento y rostro...</div>
+  <section id="qa-grid" class="qa-grid"></section>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/datos/sprites.js"></script>
+  <script src="../js/datos/sprites_culturas.js"></script>
+  <script src="../js/datos/sprites_china.js"></script>
+  <script src="../js/datos/sprites_integracion.js"></script>
+  <script src="../js/datos/habilidades.js"></script>
+  <script src="../js/datos/items.js"></script>
+  <script src="../js/datos/cartas.js"></script>
+  <script src="../js/datos/jefes.js"></script>
+  <script src="../js/datos/mapas.js"></script>
+  <script src="../js/datos/sitios.js"></script>
+  <script src="../js/datos/npcs.js"></script>
+  <script src="../js/datos/china_cartas.js"></script>
+  <script src="../js/datos/china_mundo.js"></script>
+  <script src="../js/datos/integracion_html.js"></script>
+  <script src="../js/datos/vestuario_esqueleto.js"></script>
+  <script src="../js/datos/vestuario_detalle.js"></script>
+  <script src="../js/nucleo/estado.js"></script>
+  <script src="../js/mapa/personaje.js"></script>
+  <script src="../js/mapa/render_tiles.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const Juego = window.Juego;
+      const esq = Juego.datos.ESQUELETO_PERSONAJE;
+      const detalles = Juego.datos.VESTUARIO_DETALLE || {};
+      const catalogo = Juego.mapa.obtenerCatalogoItems();
+
+      // Verificación automática de solapamiento facial y cobertura 48x64
+      const conflictos = [];
+      for (const item of catalogo) {
+        const det = detalles[item.id];
+        if (!det || !det.vistas) {
+          conflictos.push(item.id + ': falta vista 48x64');
+          continue;
+        }
+        const ocultaRostro = det.reglas && Array.isArray(det.reglas.oculta) && det.reglas.oculta.includes('rostro');
+        if (item.categoria === 'cuerpo' || ocultaRostro) continue;
+
+        for (const ori of ['frente', 'perfil']) {
+          const rect = esq.zonasProtegidas && esq.zonasProtegidas.rostro && esq.zonasProtegidas.rostro[ori];
+          const vista = det.vistas[ori];
+          if (!rect || !vista || !Array.isArray(vista.matriz)) continue;
+          let pisaRostro = false;
+          for (let y = rect.y; y < rect.y + rect.h && !pisaRostro; y++) {
+            const fila = vista.matriz[y] || '';
+            for (let x = rect.x; x < rect.x + rect.w; x++) {
+              if (fila[x] && fila[x] !== '.') {
+                pisaRostro = true;
+                break;
+              }
+            }
+          }
+          if (pisaRostro) {
+            conflictos.push(item.id + ' (' + ori + '): invade rostro sin declararlo en reglas.oculta');
+          }
+        }
+      }
+
+      const banner = document.getElementById('qa-validacion');
+      const resumen = document.getElementById('qa-resumen');
+      resumen.textContent = catalogo.length + ' ítems analizados · ' + Object.keys(detalles).length + ' sprites 48x64 disponibles';
+      if (conflictos.length === 0) {
+        banner.className = 'qa-banner';
+        banner.textContent = 'VESTUARIO OK (0 conflictos de rostro o capas sin declarar en ' + catalogo.length + ' ítems)';
+      } else {
+        banner.className = 'qa-banner error';
+        banner.textContent = 'CONFLICTOS (' + conflictos.length + '): ' + conflictos.slice(0, 5).join(' | ');
+      }
+
+      const selCat = document.getElementById('qa-categoria');
+      const selOri = document.getElementById('qa-orientacion');
+      const chkRej = document.getElementById('qa-rejilla');
+      const grid = document.getElementById('qa-grid');
+
+      for (const cat of Juego.config.CATEGORIAS_VESTUARIO) {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = Juego.config.ETIQUETAS_CATEGORIA[cat] || cat;
+        if (cat === 'cabeza') opt.selected = true;
+        selCat.appendChild(opt);
+      }
+
+      function renderCombinaciones() {
+        grid.replaceChildren();
+        const cat = selCat.value;
+        const ori = selOri.value;
+        const rej = Boolean(chkRej.checked);
+        const itemsCat = catalogo.filter((i) => i.categoria === cat);
+
+        for (const it of itemsCat) {
+          const card = document.createElement('div');
+          card.className = 'qa-card';
+          const cv = document.createElement('canvas');
+          cv.width = 144;
+          cv.height = 192;
+          const ctx = cv.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.fillStyle = '#1a202c';
+          ctx.fillRect(0, 0, cv.width, cv.height);
+          Juego.mapa.dibujarPersonajeDetalle(ctx, 0, 0, 3, {
+            orientacion: ori,
+            equipoOverride: { [cat]: it.id },
+            mostrarRejilla: rej,
+            reducido: true
+          });
+          const tit = document.createElement('strong');
+          tit.textContent = it.nombre;
+          const det = detalles[it.id];
+          const meta = document.createElement('span');
+          meta.className = 'tarjeta-meta';
+          meta.textContent = (det && det.reglas && det.reglas.oculta && det.reglas.oculta.length > 0)
+            ? 'Oculta: ' + det.reglas.oculta.join(', ')
+            : 'Sin ocultamiento';
+          card.appendChild(cv);
+          card.appendChild(tit);
+          card.appendChild(meta);
+          grid.appendChild(card);
+        }
+      }
+
+      selCat.addEventListener('change', renderCombinaciones);
+      selOri.addEventListener('change', renderCombinaciones);
+      chkRej.addEventListener('change', renderCombinaciones);
+      renderCombinaciones();
+    })();
+  </script>
+</body>
+
+</html>

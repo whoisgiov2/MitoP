@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MitoCartas - Verificación de Mundo, Sitios, Puzzles y NPCs</title>
+  <link rel="stylesheet" href="../css/estilos.css">
+  <link rel="stylesheet" href="../css/exploracion.css">
+  <style>
+    body { display: block; padding: 20px; }
+    .verif-wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .verif-banner { padding: 12px 16px; border: 2px solid #48bb78; background: #14281f; font-size: 15px; font-weight: bold; }
+    .verif-banner.fallo { border-color: #f56565; background: #2d1414; color: #fed7d7; }
+    .verif-bloque { background: #1a202c; border: 1px solid #2d3748; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .verif-ok { color: #68d391; }
+    .verif-err { color: #fc8181; }
+  </style>
+</head>
+
+<body>
+  <main class="verif-wrap">
+    <h1 style="font-size:18px;color:#fde047;">Verificación Integral de Datos — MitoCartas</h1>
+    <div id="verif-resumen" class="verif-banner">Ejecutando comprobaciones...</div>
+    <div id="verif-detalle"></div>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/datos/sprites.js"></script>
+  <script src="../js/datos/sprites_culturas.js"></script>
+  <script src="../js/datos/sprites_china.js"></script>
+  <script src="../js/datos/sprites_integracion.js"></script>
+  <script src="../js/datos/arte/nordica.js"></script>
+  <script src="../js/datos/arte/mexica.js"></script>
+  <script src="../js/datos/arte/griega.js"></script>
+  <script src="../js/datos/arte/japonesa.js"></script>
+  <script src="../js/datos/arte/yoruba.js"></script>
+  <script src="../js/datos/arte/egipcia.js"></script>
+  <script src="../js/datos/arte/china.js"></script>
+  <script src="../js/datos/arte/hindu.js"></script>
+  <script src="../js/datos/arte/coreana.js"></script>
+  <script src="../js/datos/arte/celta.js"></script>
+  <script src="../js/datos/arte/inca.js"></script>
+  <script src="../js/datos/habilidades.js"></script>
+  <script src="../js/datos/items.js"></script>
+  <script src="../js/datos/cartas.js"></script>
+  <script src="../js/datos/jefes.js"></script>
+  <script src="../js/datos/mapas.js"></script>
+  <script src="../js/datos/sitios.js"></script>
+  <script src="../js/datos/npcs.js"></script>
+  <script src="../js/datos/china_cartas.js"></script>
+  <script src="../js/datos/china_mundo.js"></script>
+  <script src="../js/datos/integracion_html.js"></script>
+  <script src="../js/datos/vestuario_esqueleto.js"></script>
+  <script src="../js/datos/vestuario_detalle.js"></script>
+  <script src="../js/datos/decoracion/constructor_decoracion.js"></script>
+  <script src="../js/datos/decoracion/nordica.js"></script>
+  <script src="../js/datos/decoracion/mexica.js"></script>
+  <script src="../js/datos/decoracion/griega.js"></script>
+  <script src="../js/datos/decoracion/japonesa.js"></script>
+  <script src="../js/datos/decoracion/yoruba.js"></script>
+  <script src="../js/datos/decoracion/egipcia.js"></script>
+  <script src="../js/datos/decoracion/china.js"></script>
+  <script src="../js/datos/decoracion/hindu.js"></script>
+  <script src="../js/datos/decoracion/coreana.js"></script>
+  <script src="../js/datos/decoracion/celta.js"></script>
+  <script src="../js/datos/decoracion/inca.js"></script>
+  <script src="../js/datos/mundos/constructor_mundo.js"></script>
+  <script src="../js/datos/mundos/nordica.js"></script>
+  <script src="../js/datos/mundos/mexica.js"></script>
+  <script src="../js/datos/mundos/griega.js"></script>
+  <script src="../js/datos/mundos/japonesa.js"></script>
+  <script src="../js/datos/mundos/yoruba.js"></script>
+  <script src="../js/datos/mundos/egipcia.js"></script>
+  <script src="../js/datos/mundos/china.js"></script>
+  <script src="../js/datos/mundos/hindu.js"></script>
+  <script src="../js/datos/mundos/coreana.js"></script>
+  <script src="../js/datos/mundos/celta.js"></script>
+  <script src="../js/datos/mundos/inca.js"></script>
+  <script src="../js/datos/elementos.js"></script>
+  <script src="../js/datos/elementos_cartas.js"></script>
+  <script src="../js/datos/consejos.js"></script>
+  <script src="../js/datos/reliquias.js"></script>
+  <script src="../js/datos/economia.js"></script>
+  <script src="verificar-combate.js"></script>
+  <script src="verificar-mapas.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const Juego = window.Juego;
+      const datos = Juego.datos;
+      const cfg = Juego.config;
+
+      const errores = [];
+      const secciones = [];
+
+      function regOk(sec, msg) {
+        sec.items.push({ ok: true, msg: msg });
+      }
+      function regErr(sec, msg) {
+        errores.push('[' + sec.titulo + '] ' + msg);
+        sec.items.push({ ok: false, msg: msg });
+      }
+
+      const mapById = new Map();
+      for (const m of datos.MAPAS || []) mapById.set(m.id, m);
+
+      const tileChar = (mapa, x, y) => {
+        if (!mapa || y < 0 || y >= mapa.alto || x < 0 || x >= mapa.ancho) return null;
+        const row = mapa.tiles[y];
+        const ch = row ? row[x] : null;
+        return ch in cfg.TILE_CHARS ? cfg.TILE_CHARS[ch] : null;
+      };
+      const tileWalkable = (mapa, x, y) => {
+        const t = tileChar(mapa, x, y);
+        return t !== null && cfg.TILE_INFO[t] && !cfg.TILE_INFO[t].solido;
+      };
+
+      // BFS de alcance completo entre mapas, subzonas, conexiones, atajos y muros secretos
+      const visitedTiles = new Set();
+      const reachableMaps = new Set();
+      const queue = [];
+
+      function pushTile(mapaId, x, y) {
+        const key = mapaId + ':' + x + ',' + y;
+        if (!visitedTiles.has(key)) {
+          visitedTiles.add(key);
+          reachableMaps.add(mapaId);
+          queue.push({ mapaId: mapaId, x: x, y: y });
+        }
+      }
+
+      const startMap = mapById.get(cfg.MAPA_INICIAL);
+      if (startMap && startMap.spawns && startMap.spawns.inicio) {
+        pushTile(startMap.id, startMap.spawns.inicio.x, startMap.spawns.inicio.y);
+      }
+
+      const portalTargets = [];
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const m = mapById.get(cur.mapaId);
+        if (!m) continue;
+
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dx, dy] of dirs) {
+          const nx = cur.x + dx;
+          const ny = cur.y + dy;
+          if (tileWalkable(m, nx, ny)) {
+            pushTile(cur.mapaId, nx, ny);
+          } else {
+            const sec = (m.objetos || []).find((o) => o.tipo === 'muro_secreto' && o.x === nx && o.y === ny);
+            if (sec) pushTile(cur.mapaId, nx, ny);
+          }
+        }
+
+        const con = (m.conexiones || []).find((c) => c.x === cur.x && c.y === cur.y);
+        if (con && con.destinoMapa) {
+          const dm = mapById.get(con.destinoMapa);
+          const sp = dm && dm.spawns && (dm.spawns[con.destinoSpawn] || dm.spawns.inicio);
+          if (dm && sp) {
+            portalTargets.push({ from: cur.mapaId, to: dm.id });
+            pushTile(dm.id, sp.x, sp.y);
+          }
+        }
+
+        const atj = (m.objetos || []).find((o) => o.tipo === 'atajo' && o.x === cur.x && o.y === cur.y);
+        if (atj && atj.destinoMapa) {
+          const dm = mapById.get(atj.destinoMapa);
+          const sp = dm && dm.spawns && (dm.spawns[atj.destinoSpawn] || dm.spawns.inicio);
+          if (dm && sp) {
+            portalTargets.push({ from: cur.mapaId, to: dm.id });
+            pushTile(dm.id, sp.x, sp.y);
+          }
+        }
+
+        // Sitios tipo cueva/camara adyacentes o en la casilla que abren subzonas
+        for (const s of (datos.SITIOS || []).filter((it) => it.mapa === cur.mapaId)) {
+          const dist = Math.abs(s.posicion.x - cur.x) + Math.abs(s.posicion.y - cur.y);
+          if (dist <= 1 && s.destinoMapa) {
+            const dm = mapById.get(s.destinoMapa);
+            const sp = dm && dm.spawns && (dm.spawns[s.destinoSpawn] || dm.spawns.inicio);
+            if (dm && sp) {
+              portalTargets.push({ from: cur.mapaId, to: dm.id });
+              pushTile(dm.id, sp.x, sp.y);
+            }
+          }
+        }
+      }
+
+      // 1. Verificar mapas y subzonas (entrada y salida)
+      const secMapas = { titulo: '1. Mapas y Subzonas', items: [] };
+      for (const m of datos.MAPAS || []) {
+        const alcanzable = reachableMaps.has(m.id);
+        const tieneEntrada =
+          m.id === cfg.MAPA_INICIAL ||
+          portalTargets.some((e) => e.to === m.id);
+        const tieneSalida =
+          (m.conexiones || []).length > 0 ||
+          (m.objetos || []).some((o) => o.tipo === 'atajo') ||
+          (datos.SITIOS || []).some((s) => s.mapa === m.id && s.destinoMapa);
+
+        if (alcanzable && tieneEntrada && tieneSalida) {
+          regOk(secMapas, m.id + ' (' + (m.esSubzona ? 'Subzona' : 'Mapa') + '): alcanzable, entrada y salida válidas.');
+        } else {
+          regErr(secMapas, m.id + ': alcanzable=' + alcanzable + ' entrada=' + tieneEntrada + ' salida=' + tieneSalida);
+        }
+      }
+      secciones.push(secMapas);
+
+      // 2. Verificar sitios de interes
+      const secSitios = { titulo: '2. Sitios de Interés', items: [] };
+      const tiposValidos = new Set(['vestigio', 'runa', 'cueva', 'camara', 'monumento', 'mirador']);
+      const recompensasJefe = new Set((datos.JEFES || []).map((j) => j.recompensa));
+
+      for (const s of datos.SITIOS || []) {
+        const m = mapById.get(s.mapa);
+        if (!m) {
+          regErr(secSitios, s.id + ': mapa inexistente "' + s.mapa + '".');
+          continue;
+        }
+        if (!tiposValidos.has(s.tipo)) {
+          regErr(secSitios, s.id + ': tipo inválido "' + s.tipo + '".');
+          continue;
+        }
+        const adj = [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) =>
+          visitedTiles.has(s.mapa + ':' + (s.posicion.x + dx) + ',' + (s.posicion.y + dy))
+        );
+        if (!adj) {
+          regErr(secSitios, s.id + ': no es alcanzable a pie en ' + s.mapa + '.');
+          continue;
+        }
+        if (s.destinoMapa && !mapById.has(s.destinoMapa)) {
+          regErr(secSitios, s.id + ': destinoMapa inexistente "' + s.destinoMapa + '".');
+          continue;
+        }
+        if (s.recompensa && s.recompensa.cartaId && recompensasJefe.has(s.recompensa.cartaId)) {
+          regErr(secSitios, s.id + ': recompensa prohibida (carta de recompensa de jefe "' + s.recompensa.cartaId + '").');
+          continue;
+        }
+        regOk(secSitios, s.id + ' (' + s.tipo + ' en ' + s.mapa + '): alcanzable y válido.');
+      }
+      secciones.push(secSitios);
+
+      // 3. Verificar puzzles y sus soluciones
+      const secPuzzles = { titulo: '3. Puzzles y Pistas', items: [] };
+      const tiposPuzzle = new Set(['secuencia', 'alineacion', 'ofrenda', 'inscripcion']);
+      for (const p of datos.PUZZLES || []) {
+        if (!tiposPuzzle.has(p.tipo)) {
+          regErr(secPuzzles, p.id + ': tipo inválido "' + p.tipo + '".');
+          continue;
+        }
+        if (!Array.isArray(p.pistas) || p.pistas.length < 3) {
+          regErr(secPuzzles, p.id + ': debe tener al menos 3 pistas graduales.');
+          continue;
+        }
+        let solucionValida = false;
+        if (p.tipo === 'secuencia' || p.tipo === 'inscripcion') {
+          const elemIds = new Set((p.elementos || []).map((e) => e.id));
+          solucionValida =
+            Array.isArray(p.solucion) &&
+            p.solucion.length > 0 &&
+            p.solucion.every((id) => elemIds.has(id));
+        } else if (p.tipo === 'alineacion') {
+          solucionValida =
+            Array.isArray(p.solucion) &&
+            Array.isArray(p.elementos) &&
+            p.solucion.length === p.elementos.length &&
+            p.solucion.every((st, idx) => (p.elementos[idx].estados || ['Norte','Este','Sur','Oeste']).includes(st));
+        } else if (p.tipo === 'ofrenda') {
+          const req = Array.isArray(p.solucion) ? p.solucion : [p.solucion];
+          solucionValida = req.some((tok) =>
+            (datos.CARTAS || []).some((c) => c.id === tok || (c.habilidad && c.habilidad.tipo === tok) || c.cultura === tok)
+          );
+        }
+        if (p.recompensa && p.recompensa.cartaId && recompensasJefe.has(p.recompensa.cartaId)) {
+          regErr(secPuzzles, p.id + ': recompensa prohibida (carta de jefe).');
+          continue;
+        }
+        if (!solucionValida) {
+          regErr(secPuzzles, p.id + ': solución inalcanzable o inconsistente.');
+        } else {
+          regOk(secPuzzles, p.id + ' (' + p.tipo + '): solución verificada y ' + p.pistas.length + ' pistas.');
+        }
+      }
+      secciones.push(secPuzzles);
+
+      // 4. Verificar alcanzabilidad de todas las cartas
+      const secCartas = { titulo: '4. Alcance de Todas las Cartas', items: [] };
+      const cartasAlcanzables = new Set();
+      for (const m of datos.MAPAS || []) {
+        for (const o of m.objetos || []) {
+          if (o.tipo === 'carta' && visitedTiles.has(m.id + ':' + o.x + ',' + o.y)) {
+            cartasAlcanzables.add(o.cartaId);
+          } else if (o.tipo === 'jefe') {
+            const jefe = (datos.JEFES || []).find((j) => j.id === o.jefeId);
+            const jefeAdj = [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) =>
+              visitedTiles.has(m.id + ':' + (o.x + dx) + ',' + (o.y + dy))
+            );
+            if (jefe && jefeAdj && jefe.recompensa) {
+              cartasAlcanzables.add(jefe.recompensa);
+            }
+          }
+        }
+      }
+      for (const s of datos.SITIOS || []) {
+        const sAdj = [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) =>
+          visitedTiles.has(s.mapa + ':' + (s.posicion.x + dx) + ',' + (s.posicion.y + dy))
+        );
+        if (!sAdj) continue;
+        if (s.recompensa && s.recompensa.cartaId && !recompensasJefe.has(s.recompensa.cartaId)) {
+          cartasAlcanzables.add(s.recompensa.cartaId);
+        }
+        if (s.puzzleId) {
+          const pz = (datos.PUZZLES || []).find((p) => p.id === s.puzzleId);
+          if (pz && pz.recompensa && pz.recompensa.cartaId && !recompensasJefe.has(pz.recompensa.cartaId)) {
+            cartasAlcanzables.add(pz.recompensa.cartaId);
+          }
+        }
+      }
+      for (const c of datos.CARTAS || []) {
+        if (cartasAlcanzables.has(c.id)) {
+          regOk(secCartas, c.id + ' (' + c.cultura + '): obtenible.');
+        } else {
+          regErr(secCartas, c.id + ' (' + c.cultura + '): inalcanzable.');
+        }
+      }
+      secciones.push(secCartas);
+
+      // 5. Verificar NPCs
+      const secNpcs = { titulo: '5. NPCs y Diálogos', items: [] };
+      const nombresDivinidades = new Set((datos.CARTAS || []).map((c) => c.nombre.toLowerCase()));
+      const rolesValidos = new Set(['guia_local', 'erudito', 'cartografo', 'guardian', 'viajero', 'estratega', 'mercader']);
+      for (const n of datos.NPCS || []) {
+        const spOk = n.sprite && n.sprite.paleta && Array.isArray(n.sprite.matriz) && n.sprite.matriz.length === 16;
+        const adj = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) =>
+          visitedTiles.has(n.mapa + ':' + (n.posicion.x + dx) + ',' + (n.posicion.y + dy))
+        );
+        const rolNpc = n.tipo || n.rol;
+        const noDivinidad = !nombresDivinidades.has((n.nombre || '').toLowerCase());
+        if (spOk && adj && rolesValidos.has(rolNpc) && noDivinidad && Array.isArray(n.dialogos) && n.dialogos.length > 0) {
+          regOk(secNpcs, n.id + ' (' + n.nombre + ' · ' + rolNpc + '): alcanzable, sprite 16x16 y ' + n.dialogos.length + ' bloques de diálogo.');
+        } else {
+          regErr(secNpcs, n.id + ': configuración inválida (spOk=' + spOk + ' adj=' + adj + ' rol=' + rolNpc + ').');
+        }
+      }
+      secciones.push(secNpcs);
+
+      // 6. Integridad de IDs, Items, Habilidades y Arte
+      const secIntegridad = { titulo: '6. Integridad de IDs, Ítems, Habilidades y Arte', items: [] };
+      function verificarIdsUnicos(lista, etiqueta, getId) {
+        const vistos = new Set();
+        const dups = [];
+        for (const el of lista || []) {
+          const id = getId(el);
+          if (!id || vistos.has(id)) dups.push(id || '(vacío)');
+          else vistos.add(id);
+        }
+        if (dups.length === 0) {
+          regOk(secIntegridad, etiqueta + ': ' + (lista || []).length + ' IDs únicos.');
+        } else {
+          regErr(secIntegridad, etiqueta + ' con IDs duplicados: ' + dups.join(', '));
+        }
+      }
+      verificarIdsUnicos(datos.CARTAS, 'CARTAS', (c) => c.id);
+      verificarIdsUnicos(datos.JEFES, 'JEFES', (j) => j.id);
+      verificarIdsUnicos(datos.MAPAS, 'MAPAS', (m) => m.id);
+      verificarIdsUnicos(datos.SITIOS, 'SITIOS', (s) => s.id);
+      verificarIdsUnicos(datos.PUZZLES, 'PUZZLES', (p) => p.id);
+      verificarIdsUnicos(datos.NPCS, 'NPCS', (n) => n.id);
+      verificarIdsUnicos(datos.CARTAS, 'itemDesbloqueable', (c) => c.itemDesbloqueable && c.itemDesbloqueable.id);
+
+      const efectosValidos = new Set(Object.keys(datos.EFECTOS_ESTADO || {}));
+      let errArte = 0;
+      let errItems = 0;
+      for (const c of datos.CARTAS || []) {
+        const arte = datos.arte && datos.arte[c.id];
+        const pal = arte && arte.paleta ? arte.paleta : {};
+        const mat = arte && Array.isArray(arte.matriz) ? arte.matriz : [];
+        const cols = Object.keys(pal).length;
+        let charsOk = mat.length === 64 && mat.every((r) => typeof r === 'string' && r.length === 48);
+        if (charsOk) {
+          for (const r of mat) {
+            for (const ch of r) {
+              if (ch !== '.' && !pal[ch]) { charsOk = false; break; }
+            }
+            if (!charsOk) break;
+          }
+        }
+        if (!arte || !charsOk || cols > 16) {
+          errArte++;
+          regErr(secIntegridad, 'Arte inválido para carta "' + c.id + '" (filas=' + mat.length + ', colores=' + cols + ').');
+        }
+
+        const it = c.itemDesbloqueable;
+        const atr = it && datos.ATRIBUTOS_ITEMS && datos.ATRIBUTOS_ITEMS[it.id];
+        const sp = it && it.sprite;
+        const spPal = sp && sp.paleta ? sp.paleta : {};
+        const spMat = sp && Array.isArray(sp.matriz) ? sp.matriz : [];
+        const spOk =
+          sp &&
+          Object.keys(spPal).length <= 16 &&
+          spMat.length === 16 &&
+          spMat.every((r) => typeof r === 'string' && r.length === 16);
+        const habOk =
+          atr &&
+          atr.stats &&
+          atr.habilidad &&
+          efectosValidos.has(atr.habilidad.efecto);
+        if (!it || !spOk || !habOk) {
+          errItems++;
+          regErr(secIntegridad, 'Ítem o atributos inválidos para carta "' + c.id + '".');
+        }
+      }
+      if (errArte === 0) {
+        regOk(secIntegridad, 'Ilustraciones 48x64 (<=16 colores) verificadas para las ' + (datos.CARTAS || []).length + ' cartas.');
+      }
+      if (errItems === 0) {
+        regOk(secIntegridad, 'Sprites 16x16 y habilidades de ítem verificados para las ' + (datos.CARTAS || []).length + ' cartas.');
+      }
+
+      const cartasSet = new Set((datos.CARTAS || []).map((c) => c.id));
+      let errColoc = 0;
+      for (const m of datos.MAPAS || []) {
+        const coords = new Set();
+        for (const o of m.objetos || []) {
+          if (o.tipo !== 'carta') continue;
+          const key = o.x + ',' + o.y;
+          if (!cartasSet.has(o.cartaId)) {
+            errColoc++;
+            regErr(secIntegridad, m.id + ': cartaId inexistente "' + o.cartaId + '".');
+          } else if (!tileWalkable(m, o.x, o.y)) {
+            errColoc++;
+            regErr(secIntegridad, m.id + ': carta "' + o.cartaId + '" en tile no transitable (' + key + ').');
+          } else if (coords.has(key)) {
+            errColoc++;
+            regErr(secIntegridad, m.id + ': coordenadas solapadas en (' + key + ').');
+          }
+          coords.add(key);
+        }
+      }
+      if (errColoc === 0) {
+        regOk(secIntegridad, 'Todas las cartas colocadas en mapas tienen referencias válidas y casillas transitables sin solapamientos.');
+      }
+      secciones.push(secIntegridad);
+
+      if (typeof window.Juego.verificarCombate === 'function') {
+        window.Juego.verificarCombate(secciones, regOk, regErr, {
+          visitedTiles: visitedTiles,
+          cartasAlcanzables: cartasAlcanzables
+        });
+      }
+      if (typeof window.Juego.verificarMapas === 'function') {
+        window.Juego.verificarMapas(secciones, regOk, regErr, {
+          visitedTiles: visitedTiles,
+          cartasAlcanzables: cartasAlcanzables
+        });
+      }
+
+      const resEl = document.getElementById('verif-resumen');
+      if (errores.length === 0) {
+        resEl.textContent = 'VERIFICACION COMPLETA: TODO OK (0 errores)';
+        resEl.className = 'verif-banner';
+      } else {
+        resEl.textContent = 'VERIFICACION CON ERRORES (' + errores.length + ')';
+        resEl.className = 'verif-banner fallo';
+      }
+
+      const det = document.getElementById('verif-detalle');
+      for (const sec of secciones) {
+        const box = document.createElement('section');
+        box.className = 'verif-bloque';
+        const h2 = document.createElement('h2');
+        h2.style.fontSize = '14px';
+        h2.style.color = '#93c5fd';
+        h2.textContent = sec.titulo;
+        box.appendChild(h2);
+        for (const it of sec.items) {
+          const row = document.createElement('div');
+          row.className = it.ok ? 'verif-ok' : 'verif-err';
+          row.textContent = (it.ok ? '✔ ' : '✘ ') + it.msg;
+          box.appendChild(row);
+        }
+        det.appendChild(box);
+      }
+    })();
+  </script>
+</body>
+
+</html>

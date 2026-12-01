@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MitoCartas - Exploración Pixel Art</title>
+  <!--
+    ARQUITECTURA MODULAR SIN SERVIDOR (compatible con file:// via scripts clasicos):
+    Todos los modulos se registran bajo el espacio de nombres unico window.Juego.
+    Orden obligatorio de carga y dependencias:
+      1. js/config.js                        -> Inicializa window.Juego, balance y configuracion.
+      2. js/datos/sprites*.js                -> Paletas/matrices pixel art base y por cultura.
+      3. js/datos/arte/*.js                  -> Ilustraciones pixel art 48x64 por cultura.
+      4. js/datos/{habilidades,items,cartas,jefes,mapas,sitios,npcs}.js -> Datos estaticos.
+      5. js/nucleo/{estado,guardado,animacion,input}.js -> Estado, localStorage, particulas e input.
+      6. js/mapa/{exploracion,personaje,sitios,puzzles,npcs,render_tiles,render_sitios,render}.js -> Mapas, sitios, NPCs y canvas 2D.
+      7. js/duelo/*                          -> FX, escenario, reglas puras, efectos, jefes y DOM del duelo.
+      8. js/ui/{carta_fondos,carta_render,notificaciones,inventario,coleccion,diario,vestuario,menus}.js -> Render de cartas, diario e interfaz.
+      9. js/nucleo/bucle.js                  -> Bucle 60 FPS y secuencia de arranque inicial (siempre al final).
+  -->
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/duelo.css">
+  <link rel="stylesheet" href="css/duelo_componentes.css">
+  <link rel="stylesheet" href="css/mapa.css">
+  <link rel="stylesheet" href="css/animaciones.css">
+  <link rel="stylesheet" href="css/coleccion.css">
+  <link rel="stylesheet" href="css/exploracion.css">
+</head>
+
+<body>
+  <main id="layout-principal">
+    <section id="zona-juego">
+      <div id="hud-mapa">
+        <div id="indicador-mapa">
+          <strong id="mapa-nombre-actual">Encrucijada de los Mitos</strong>
+          <span id="mapa-detalle-actual">Posición: (14, 10)</span>
+        </div>
+        <span id="mapa-contador-cartas" class="mapa-cartas-badge">Zona central</span>
+        <canvas id="minimapa-canvas" width="112" height="80"></canvas>
+      </div>
+      <div id="contenedor-canvas">
+        <canvas id="juego-canvas" width="320" height="240"></canvas>
+        <div id="transicion-fundido"></div>
+        <div id="banner-mapa" aria-live="polite"></div>
+        <div id="overlay-carta-recogida" class="oculto"></div>
+        <div id="aviso-item-desbloqueado" aria-live="polite"></div>
+        <div id="notificacion" aria-live="polite" role="status"></div>
+      </div>
+      <div id="barra-inferior">
+        <span>Controles: Flechas / WASD mover · E / Espacio interactuar</span>
+        <div class="barra-botones">
+          <button id="btn-reducir-efectos" class="btn-secundario" type="button">Efectos: Activos</button>
+          <button id="btn-duelo" type="button">Duelo de prueba</button>
+          <button id="btn-reiniciar" type="button">Reiniciar progreso</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="panel-inventario">
+      <div id="barra-economia">
+        <span class="eco-item">Monedas: <strong id="hud-monedas-valor">40</strong></span>
+        <span class="eco-item">Esencia: <strong id="hud-esencia-valor">3</strong></span>
+      </div>
+      <div id="tabs-panel">
+        <button id="tab-inventario" class="tab-btn activa" type="button">Inventario</button>
+        <button id="tab-coleccion" class="tab-btn" type="button">Colección</button>
+        <button id="tab-diario" class="tab-btn" type="button">Diario</button>
+        <button id="tab-reliquias" class="tab-btn" type="button">Reliquias</button>
+        <button id="tab-vestuario" class="tab-btn" type="button">Vestuario</button>
+        <button id="tab-mapa" class="tab-btn" type="button">Mapa</button>
+      </div>
+
+      <div id="vista-inventario">
+        <div id="encabezado-inventario">
+          <h2>Inventario de Cartas</h2>
+          <span id="contador-cartas">0 / 145</span>
+        </div>
+        <div id="acciones-inventario">
+          <span id="resumen-mazo">Mazo: 0 / 3</span>
+          <button id="btn-abrir-mazo" class="btn-secundario" type="button">Armar mazo</button>
+        </div>
+        <div id="lista-inventario"></div>
+        <div id="vista-armado-mazo" class="oculto"></div>
+      </div>
+
+      <div id="vista-vestuario" class="oculto">
+        <div id="vestuario-preview-caja">
+          <div id="vestuario-controles"></div>
+          <canvas id="vestuario-canvas" width="288" height="384"></canvas>
+          <div id="vestuario-preview-estado" class="tarjeta-meta"></div>
+        </div>
+        <div id="vestuario-total-stats"></div>
+        <div id="vestuario-categorias"></div>
+        <div id="vestuario-detalle"></div>
+        <div id="vestuario-items"></div>
+      </div>
+
+      <div id="vista-mapa" class="oculto"></div>
+      <div id="vista-coleccion" class="oculto"></div>
+      <div id="vista-diario" class="oculto"></div>
+      <div id="vista-reliquias" class="oculto"></div>
+    </aside>
+  </main>
+
+  <div id="modal-detalle-carta" class="oculto" aria-modal="true" role="dialog"></div>
+  <div id="modal-dialogo" class="oculto" aria-modal="true" role="dialog"></div>
+  <div id="modal-puzzle" class="oculto" aria-modal="true" role="dialog"></div>
+  <div id="modal-precombate-jefe" class="oculto" aria-modal="true" role="dialog"></div>
+  <div id="modal-tienda" class="oculto" aria-modal="true" role="dialog"></div>
+
+  <section id="pantalla-duelo" class="oculto" aria-modal="true" role="dialog">
+    <div id="duelo-contenedor">
+      <div id="duelo-cabecera">
+        <h2 id="duelo-titulo">Duelo 1 vs 1</h2>
+        <div class="duelo-indicadores-centro">
+          <span id="duelo-turno" class="badge-turno">Turno 1</span>
+          <span id="duelo-fase" class="badge-fase">Fase: Selección</span>
+        </div>
+        <div class="barra-botones">
+          <button id="btn-velocidad-duelo" class="btn-secundario" type="button">Velocidad: 1x (V)</button>
+          <button id="btn-omitir-duelo" class="btn-secundario" type="button" disabled>Omitir (S)</button>
+          <button id="btn-reducir-efectos-duelo" class="btn-secundario" type="button">Efectos: Activos</button>
+          <button id="btn-toggle-registro" class="btn-secundario" type="button">Mostrar registro (L)</button>
+          <button id="btn-salir-duelo" class="btn-secundario" type="button">Salir (Esc)</button>
+        </div>
+      </div>
+      <div id="duelo-escenario-caja">
+        <canvas id="duelo-escenario-canvas" width="640" height="208"></canvas>
+        <div id="duelo-intro-jefe" class="oculto"></div>
+      </div>
+      <div id="duelo-layout-principal">
+        <div id="duelo-cuerpo"></div>
+        <aside id="duelo-lateral">
+          <div id="duelo-personaje-panel"></div>
+          <div id="duelo-carta-detalle"></div>
+        </aside>
+      </div>
+      <div id="duelo-registro-panel" class="oculto">
+        <div id="duelo-registro"></div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/config.js"></script>
+  <script src="js/datos/sprites.js"></script>
+  <script src="js/datos/sprites_culturas.js"></script>
+  <script src="js/datos/sprites_china.js"></script>
+  <script src="js/datos/sprites_integracion.js"></script>
+  <script src="js/datos/arte/nordica.js"></script>
+  <script src="js/datos/arte/mexica.js"></script>
+  <script src="js/datos/arte/griega.js"></script>
+  <script src="js/datos/arte/japonesa.js"></script>
+  <script src="js/datos/arte/yoruba.js"></script>
+  <script src="js/datos/arte/egipcia.js"></script>
+  <script src="js/datos/arte/china.js"></script>
+  <script src="js/datos/arte/hindu.js"></script>
+  <script src="js/datos/arte/coreana.js"></script>
+  <script src="js/datos/arte/celta.js"></script>
+  <script src="js/datos/arte/inca.js"></script>
+  <script src="js/datos/habilidades.js"></script>
+  <script src="js/datos/items.js"></script>
+  <script src="js/datos/cartas.js"></script>
+  <script src="js/datos/jefes.js"></script>
+  <script src="js/datos/mapas.js"></script>
+  <script src="js/datos/sitios.js"></script>
+  <script src="js/datos/npcs.js"></script>
+  <script src="js/datos/china_cartas.js"></script>
+  <script src="js/datos/china_mundo.js"></script>
+  <script src="js/datos/integracion_html.js"></script>
+  <script src="js/datos/vestuario_esqueleto.js"></script>
+  <script src="js/datos/vestuario_detalle.js"></script>
+  <script src="js/datos/decoracion/constructor_decoracion.js"></script>
+  <script src="js/datos/decoracion/nordica.js"></script>
+  <script src="js/datos/decoracion/mexica.js"></script>
+  <script src="js/datos/decoracion/griega.js"></script>
+  <script src="js/datos/decoracion/japonesa.js"></script>
+  <script src="js/datos/decoracion/yoruba.js"></script>
+  <script src="js/datos/decoracion/egipcia.js"></script>
+  <script src="js/datos/decoracion/china.js"></script>
+  <script src="js/datos/decoracion/hindu.js"></script>
+  <script src="js/datos/decoracion/coreana.js"></script>
+  <script src="js/datos/decoracion/celta.js"></script>
+  <script src="js/datos/decoracion/inca.js"></script>
+  <script src="js/datos/mundos/constructor_mundo.js"></script>
+  <script src="js/datos/mundos/nordica.js"></script>
+  <script src="js/datos/mundos/mexica.js"></script>
+  <script src="js/datos/mundos/griega.js"></script>
+  <script src="js/datos/mundos/japonesa.js"></script>
+  <script src="js/datos/mundos/yoruba.js"></script>
+  <script src="js/datos/mundos/egipcia.js"></script>
+  <script src="js/datos/mundos/china.js"></script>
+  <script src="js/datos/mundos/hindu.js"></script>
+  <script src="js/datos/mundos/coreana.js"></script>
+  <script src="js/datos/mundos/celta.js"></script>
+  <script src="js/datos/mundos/inca.js"></script>
+  <script src="js/datos/elementos.js"></script>
+  <script src="js/datos/elementos_cartas.js"></script>
+  <script src="js/datos/consejos.js"></script>
+  <script src="js/datos/reliquias.js"></script>
+  <script src="js/datos/economia.js"></script>
+  <script src="js/nucleo/estado.js"></script>
+  <script src="js/nucleo/guardado.js"></script>
+  <script src="js/nucleo/animacion.js"></script>
+  <script src="js/nucleo/input.js"></script>
+  <script src="js/mapa/exploracion.js"></script>
+  <script src="js/mapa/personaje.js"></script>
+  <script src="js/mapa/sitios.js"></script>
+  <script src="js/mapa/puzzles.js"></script>
+  <script src="js/mapa/npcs.js"></script>
+  <script src="js/nucleo/economia.js"></script>
+  <script src="js/mapa/render_tiles.js"></script>
+  <script src="js/mapa/render_sitios.js"></script>
+  <script src="js/mapa/render.js"></script>
+  <script src="js/duelo/fx.js"></script>
+  <script src="js/duelo/render.js"></script>
+  <script src="js/duelo/reglas.js"></script>
+  <script src="js/duelo/efectos.js"></script>
+  <script src="js/duelo/jefes.js"></script>
+  <script src="js/duelo/animaciones.js"></script>
+  <script src="js/duelo/controlador.js"></script>
+  <script src="js/duelo/controlador_jefes.js"></script>
+  <script src="js/duelo/interfaz_cartas.js"></script>
+  <script src="js/duelo/interfaz_paneles.js"></script>
+  <script src="js/duelo/interfaz.js"></script>
+  <script src="js/ui/carta_fondos.js"></script>
+  <script src="js/ui/carta_render.js"></script>
+  <script src="js/ui/notificaciones.js"></script>
+  <script src="js/ui/inventario.js"></script>
+  <script src="js/ui/coleccion.js"></script>
+  <script src="js/ui/diario.js"></script>
+  <script src="js/ui/bestiario.js"></script>
+  <script src="js/ui/estratega.js"></script>
+  <script src="js/ui/reliquias.js"></script>
+  <script src="js/ui/mejoras.js"></script>
+  <script src="js/ui/tienda.js"></script>
+  <script src="js/ui/vestuario.js"></script>
+  <script src="js/ui/menus.js"></script>
+  <script src="js/nucleo/bucle.js"></script>
+</body>
+
+</html>
