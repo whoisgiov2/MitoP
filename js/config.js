@@ -113,6 +113,162 @@
       comun: '#94a3b8',
       rara: '#3b82f6',
       epica: '#ecc94b'
+    },
+    // --- Configuracion de semilla y reparto disperso del mundo ---
+    REPARTO: {
+      VERSION_DATOS: 1,
+      ESPACIADO_MIN_TILES: 3,
+      MAX_CARTAS_POR_ZONA: 4,
+      MAX_CARTAS_POR_SUBZONA: 2,
+      MIN_ZONAS_CON_CARTAS_POR_MAPA: 3,
+      PORCENTAJE_FORANEO: 0.15,
+      MAX_FORANEAS_POR_MAPA: 2,
+      ARRANQUE_SUAVE: {
+        cartasEnHub: 2,
+        cartasFacilesPrimerMapaCultura: 1
+      },
+      RADIO_DESTELLO_OCULTO: 3,
+      RADIO_PISTA_CARTOGRAFO: 4,
+      MAX_REINTENTOS: 50,
+      MAX_TESOROS_POR_MAPA: 3,
+      PROFUNDIDAD_POR_RAREZA: {
+        comun: [1, 2],
+        rara: [2, 3],
+        epica: [2, 3]
+      },
+      PESOS_TIPO_POR_RAREZA: {
+        comun: {
+          a_la_vista: 42,
+          excavacion: 18,
+          oculto: 14,
+          mirador: 10,
+          cofre: 8,
+          cueva_camara: 5,
+          obsequio_npc: 3,
+          viajero: 0,
+          tras_puzzle: 0
+        },
+        rara: {
+          oculto: 24,
+          cueva_camara: 20,
+          cofre: 18,
+          tras_puzzle: 16,
+          excavacion: 10,
+          mirador: 6,
+          obsequio_npc: 4,
+          a_la_vista: 2,
+          viajero: 0
+        },
+        epica: {
+          cueva_camara: 26,
+          oculto: 22,
+          cofre: 20,
+          mirador: 14,
+          obsequio_npc: 10,
+          excavacion: 6,
+          tras_puzzle: 2,
+          a_la_vista: 0,
+          viajero: 0
+        }
+      }
+    },
+    // --- Configuracion de puzzles generativos, pistas y variedad ---
+    PUZLES: {
+      VERSION_DATOS: 1,
+      COSTO_PISTA_NIVEL_3: 10,
+      MAX_REPETICIONES_POR_MAPA: 2,
+      NO_REPETIR_SEGUIDOS: true,
+      TIEMPO_MAX_GENERACION_MS: 50,
+      FRAGMENTOS_MIN: 2,
+      FRAGMENTOS_MAX: 3
+    },
+    // --- Configuracion de pantalla completa, HUD, depuracion e informacion progresiva ---
+    UI: {
+      TECLA_DEBUG: 'F3',
+      TECLA_MINIMAPA: 'm',
+      TECLA_MENU: 'Escape',
+      TIEMPO_ATENUACION_BARRA_MS: 4500,
+      TIEMPO_ATENUACION_NOMBRE_MAPA_MS: 3200,
+      MAX_LINEAS_DIALOGO: 3,
+      MAX_NOTIFICACIONES_VISIBLES: 2,
+      ANCHO_PANTALLA_PEQUENA: 760
+    },
+    // --- Configuracion de atmosfera dinamica (nubes y niebla pixel art) ---
+    ATMOSFERA: {
+      ACTIVA: true,
+      VIENTO_DEFECTO: { x: 7, y: 2.5 },
+      MAX_OPACIDAD_NIEBLA: 0.22,
+      MAX_OPACIDAD_NUBES_ALTAS: 0.14
+    },
+    // --- Configuracion de topologia y disposicion interna sembrada (Prompt G) ---
+    MUNDO: {
+      VERSION_DATOS: 2,
+      MAX_SALTOS_DESDE_CENTRO: 2,
+      MAX_SALTOS_VECINO_OTRA_CULTURA: 2,
+      MIN_DIVERSIDAD_PCT: {
+        topologia: 85,
+        disposicion: 80,
+        cartas: 90,
+        puzles: 85
+      },
+      TIEMPO_MAX_GENERACION_MS: 500,
+      CASOS_LIMITE_SEMILLA: [
+        '',
+        '   ',
+        '0',
+        '-42',
+        'abc',
+        'ABC',
+        '  con   espacios  ',
+        '雪⚡🐉Ωñá',
+        'x'.repeat(2500)
+      ]
+    },
+    // --- Configuracion de personajes base y pasivas inmutables ---
+    permitirCambiarPersonajeBase: false,
+    PASIVAS: {
+      RASTREADOR: {
+        radioExtra: 2,
+        topeRadioTotal: 6
+      },
+      ERUDITO: {
+        nivelPrimerPaso: 2,
+        topeNivelPrimerPaso: 2
+      },
+      MERCADER: {
+        bonoMonedasPct: 12,
+        topeBonoMonedasPct: 25,
+        topeMultiplicadorMonedasGlobal: 1.45,
+        descuentoPreciosPct: 10,
+        topeDescuentoPreciosPct: 20
+      },
+      GUARDIAN: {
+        efecto: 'escudo',
+        valor: 2,
+        duracion: 2,
+        topeValor: 4,
+        topeDuracion: 4
+      },
+      CURANDERO: {
+        efecto: 'regeneracion',
+        valor: 1,
+        duracion: 99,
+        topeValor: 3
+      },
+      CARTOGRAFO: {
+        sitiosMarcadosAlEntrar: 1,
+        topeSitiosMarcados: 2
+      },
+      AVENTURERO: {
+        radioLuzExtra: 14,
+        topeRadioLuzExtra: 24,
+        factorDuracionPaso: 0.85,
+        topeFactorDuracionPasoMin: 0.78
+      },
+      ESTRATEGIA: {
+        bonoXpJefePct: 20,
+        topeBonoXpTotalPct: 45
+      }
     }
   };
 
@@ -124,6 +280,9 @@
     nucleo: {},
     mapa: {},
     duelo: {},
-    ui: {}
+    ui: {},
+    semilla: {},
+    puzles: {},
+    pasivas: {}
   };
 })();

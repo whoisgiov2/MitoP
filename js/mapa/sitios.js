@@ -97,6 +97,12 @@
       id: entrada.id,
       tipo: entrada.tipo || 'nota',
       mapa: entrada.mapa || Juego.estado.mapaActual,
+      cultura: entrada.cultura || null,
+      deidadId: entrada.deidadId || null,
+      puzzleId: entrada.puzzleId || entrada.slotId || null,
+      slotId: entrada.slotId || entrada.puzzleId || null,
+      fragmentoId: entrada.fragmentoId || null,
+      dibujo: entrada.dibujo || null,
       titulo: entrada.titulo || 'Nota de exploración',
       texto: entrada.texto || ''
     });
@@ -120,6 +126,8 @@
       mapa: marcador.mapa,
       x: marcador.x,
       y: marcador.y,
+      tipo: marcador.tipo || 'punto',
+      radio: marcador.radio || 0,
       etiqueta: marcador.etiqueta || 'Punto de interés',
       color: marcador.color || '#22d3ee'
     });
@@ -131,15 +139,33 @@
     return (Juego.datos.JEFES || []).some((j) => j.recompensa === cartaId);
   }
 
-  function otorgarRecompensaSitio(recompensa, sitio) {
+  function otorgarRecompensaSitio(recompensa, sitio, opciones) {
     if (!recompensa) return [];
     const mensajes = [];
 
     if (recompensa.cartaId && !esCartaRecompensaJefe(recompensa.cartaId)) {
       const res = Juego.mapa.otorgarCarta(recompensa.cartaId);
       if (res) {
+        if (recompensa.hallazgoId) {
+          if (!Array.isArray(Juego.estado.hallazgosRecogidos)) Juego.estado.hallazgosRecogidos = [];
+          if (!Juego.estado.hallazgosRecogidos.includes(recompensa.hallazgoId)) {
+            Juego.estado.hallazgosRecogidos.push(recompensa.hallazgoId);
+          }
+        }
+        if (recompensa.foranea && typeof Juego.mapa.registrarNotaViajeSiForanea === 'function') {
+          Juego.mapa.registrarNotaViajeSiForanea(
+            res.carta,
+            true,
+            recompensa.culturaCarta || res.carta.cultura,
+            sitio ? sitio.mapa : Juego.estado.mapaActual
+          );
+        }
         mensajes.push('Carta: ' + res.carta.nombre);
-        Juego.ui.mostrarAnimacionCartaRecogida(res, true);
+        if (opciones && opciones.diferirAnimacionCarta && Array.isArray(opciones.cartasOtorgadas)) {
+          opciones.cartasOtorgadas.push(res);
+        } else {
+          Juego.ui.mostrarAnimacionCartaRecogida(res, true);
+        }
         Juego.ui.actualizarInventarioUI();
       }
     }
@@ -281,6 +307,30 @@
       });
     }
 
+    // Fragmentos de pista distribuidos por semilla (Fase 3 Prompt D)
+    const mensajesFrag = [];
+    if (Juego.puzles && typeof Juego.puzles.obtenerFragmentosDeSitio === 'function') {
+      const fragsSitio = Juego.puzles.obtenerFragmentosDeSitio(sitio.id);
+      if (!Array.isArray(Juego.estado.fragmentosPistasDescubiertos)) {
+        Juego.estado.fragmentosPistasDescubiertos = [];
+      }
+      for (const f of fragsSitio) {
+        if (!Juego.estado.fragmentosPistasDescubiertos.includes(f.id)) {
+          Juego.estado.fragmentosPistasDescubiertos.push(f.id);
+        }
+        registrarEntradaDiario({
+          id: 'diario_' + f.id,
+          tipo: 'pista',
+          mapa: sitio.mapa,
+          slotId: f.slotId,
+          dibujo: f.dibujo || null,
+          titulo: f.titulo,
+          texto: f.texto + ' (Hallado en ' + sitio.nombre + ')'
+        });
+        mensajesFrag.push('Pista: ' + f.titulo);
+      }
+    }
+
     if (sitio.puzzleId && !estaPuzzleResuelto(sitio.puzzleId)) {
       Juego.nucleo.guardarProgreso();
       Juego.ui.actualizarMapaUI();
@@ -298,6 +348,9 @@
     }
 
     const premios = otorgarRecompensaSitio(sitio.recompensa, sitio);
+    if (mensajesFrag.length > 0) {
+      premios.push(...mensajesFrag);
+    }
     const titulo =
       (sitio.interaccion && sitio.interaccion.textoTitulo) || sitio.nombre;
     let detalle =

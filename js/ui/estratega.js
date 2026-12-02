@@ -170,6 +170,20 @@
         const bloqueConsejos = document.createElement('div');
         bloqueConsejos.className = 'jefe-escudos-lista';
 
+        const diarioArr = Array.isArray(Juego.estado.diario) ? Juego.estado.diario : [];
+        let nivelDisponible = 1;
+        if (diarioArr.some((e) => e && e.id === 'consejo_nv1_' + jefe.id)) {
+          nivelDisponible = 2;
+        }
+        if (diarioArr.some((e) => e && e.id === 'consejo_nv2_' + jefe.id)) {
+          nivelDisponible = 3;
+        }
+
+        const estadoPaso = document.createElement('div');
+        estadoPaso.className = 'tarjeta-meta';
+        estadoPaso.textContent = 'Asesoría progresiva · Nivel ' + nivelDisponible + ' de 3 disponible';
+        bloqueConsejos.appendChild(estadoPaso);
+
         // Nivel 1: pista narrativa (gratis)
         const btnNv1 = document.createElement('button');
         btnNv1.type = 'button';
@@ -197,111 +211,115 @@
         });
         bloqueConsejos.appendChild(btnNv1);
 
-        // Nivel 2: elementos counter (gratis)
-        const btnNv2 = document.createElement('button');
-        btnNv2.type = 'button';
-        btnNv2.className = 'btn-secundario dialogo-opc-btn';
-        btnNv2.textContent = 'Nivel 2 (Gratis): Elementos que contrarrestan a ' + jefe.nombre;
-        btnNv2.addEventListener('click', () => {
-          const lineas = [];
-          for (const r of jefe.rasgos || []) {
-            if (typeof Juego.nucleo.revelarRasgoBestiario === 'function') {
-              Juego.nucleo.revelarRasgoBestiario(jefe.id, r.id, 'elemento');
+        // Nivel 2: elementos counter (se revela tras Nivel 1)
+        if (nivelDisponible >= 2) {
+          const btnNv2 = document.createElement('button');
+          btnNv2.type = 'button';
+          btnNv2.className = 'btn-secundario dialogo-opc-btn';
+          btnNv2.textContent = 'Nivel 2 (Gratis): Elementos que contrarrestan a ' + jefe.nombre;
+          btnNv2.addEventListener('click', () => {
+            const lineas = [];
+            for (const r of jefe.rasgos || []) {
+              if (typeof Juego.nucleo.revelarRasgoBestiario === 'function') {
+                Juego.nucleo.revelarRasgoBestiario(jefe.id, r.id, 'elemento');
+              }
+              const cTxt = infoCon.nivelesPorRasgo && infoCon.nivelesPorRasgo[r.id];
+              const noms = (r.elementosCounter || []).map((id) =>
+                Juego.datos.ELEMENTOS_POR_ID && Juego.datos.ELEMENTOS_POR_ID[id]
+                  ? Juego.datos.ELEMENTOS_POR_ID[id].nombre
+                  : id
+              );
+              lineas.push(r.nombre + ' -> ' + (cTxt ? cTxt.nivel2 : noms.join(' o ')));
             }
-            const cTxt = infoCon.nivelesPorRasgo && infoCon.nivelesPorRasgo[r.id];
-            const noms = (r.elementosCounter || []).map((id) =>
-              Juego.datos.ELEMENTOS_POR_ID && Juego.datos.ELEMENTOS_POR_ID[id]
-                ? Juego.datos.ELEMENTOS_POR_ID[id].nombre
-                : id
-            );
-            lineas.push(r.nombre + ' -> ' + (cTxt ? cTxt.nivel2 : noms.join(' o ')));
-          }
-          Juego.mapa.registrarEntradaDiario({
-            id: 'consejo_nv2_' + jefe.id,
-            tipo: 'pista',
-            mapa: npc.mapa || Juego.estado.mapaActual,
-            titulo: 'Counters elementales: ' + jefe.nombre,
-            texto: lineas.join(' | ')
-          });
-          Juego.nucleo.guardarProgreso();
-          resultadoMsg = lineas.join('\n');
-          render();
-        });
-        bloqueConsejos.appendChild(btnNv2);
-
-        // Nivel 3: trío concreto con cartas propias + faltantes en zonas descubiertas
-        const btnNv3 = document.createElement('button');
-        btnNv3.type = 'button';
-        btnNv3.className = 'btn-primario dialogo-opc-btn';
-        btnNv3.textContent =
-          'Nivel 3 (' + (costoNv3 > 0 ? costoNv3 + ' monedas' : 'Gratis') + '): Recomendar trío y rutas descubiertas';
-        btnNv3.addEventListener('click', () => {
-          if (costoNv3 > 0 && Juego.economia && !Juego.economia.gastarMonedas(costoNv3)) {
-            resultadoMsg = 'No tienes suficientes monedas (' + costoNv3 + ' requeridas).';
+            Juego.mapa.registrarEntradaDiario({
+              id: 'consejo_nv2_' + jefe.id,
+              tipo: 'pista',
+              mapa: npc.mapa || Juego.estado.mapaActual,
+              titulo: 'Counters elementales: ' + jefe.nombre,
+              texto: lineas.join(' | ')
+            });
+            Juego.nucleo.guardarProgreso();
+            resultadoMsg = lineas.join('\n');
             render();
-            return;
-          }
-          const sug = calcularTrioSugeridoParaJefe(jefe);
-          ultimoSugerido = sug;
-          const partes = [];
-          if (sug.trio.length > 0) {
-            partes.push(
-              'Trío sugerido (' +
-                sug.cubiertos.length +
-                '/' +
-                sug.todosRasgos.length +
-                ' rasgos): ' +
-                sug.trio.map((c) => c.nombre).join(', ') +
-                '.'
-            );
-          } else {
-            partes.push('Aún no tienes cartas en tu inventario.');
-          }
-          for (const fal of sug.faltantes) {
-            const bus = buscarUbicacionDescubiertaParaElemento(fal.elementosCounter);
-            if (bus) {
-              partes.push(
-                'Falta counter para "' +
-                  fal.nombre +
-                  '": busca a ' +
-                  bus.carta.nombre +
-                  ' en ' +
-                  bus.mapaNombre +
-                  ' (' +
-                  bus.x +
-                  ', ' +
-                  bus.y +
-                  ').'
-              );
-              Juego.mapa.agregarMarcadorMinimapa({
-                id: 'mk_est_' + bus.carta.id,
-                mapa: bus.mapa,
-                x: bus.x,
-                y: bus.y,
-                etiqueta: bus.carta.nombre + ' (' + fal.nombre + ')',
-                color: '#facc15'
-              });
-              Juego.mapa.registrarEntradaDiario({
-                id: 'pista_est_' + bus.carta.id,
-                tipo: 'pista',
-                mapa: bus.mapa,
-                titulo: 'Ubicación recomendada: ' + bus.carta.nombre,
-                texto: 'Útil para contrarrestar "' + fal.nombre + '" de ' + jefe.nombre + ' en ' + bus.mapaNombre + '.'
-              });
-            } else {
-              partes.push(
-                'Para "' +
-                  fal.nombre +
-                  '" aún no has descubierto un mapa con cartas pendientes de ese elemento.'
-              );
+          });
+          bloqueConsejos.appendChild(btnNv2);
+        }
+
+        // Nivel 3: trío concreto (se revela tras Nivel 2)
+        if (nivelDisponible >= 3) {
+          const btnNv3 = document.createElement('button');
+          btnNv3.type = 'button';
+          btnNv3.className = 'btn-primario dialogo-opc-btn';
+          btnNv3.textContent =
+            'Nivel 3 (' + (costoNv3 > 0 ? costoNv3 + ' monedas' : 'Gratis') + '): Recomendar trío y rutas descubiertas';
+          btnNv3.addEventListener('click', () => {
+            if (costoNv3 > 0 && Juego.economia && !Juego.economia.gastarMonedas(costoNv3)) {
+              resultadoMsg = 'No tienes suficientes monedas (' + costoNv3 + ' requeridas).';
+              render();
+              return;
             }
-          }
-          Juego.nucleo.guardarProgreso();
-          Juego.mapa.renderizar();
-          resultadoMsg = partes.join('\n');
-          render();
-        });
-        bloqueConsejos.appendChild(btnNv3);
+            const sug = calcularTrioSugeridoParaJefe(jefe);
+            ultimoSugerido = sug;
+            const partes = [];
+            if (sug.trio.length > 0) {
+              partes.push(
+                'Trío sugerido (' +
+                  sug.cubiertos.length +
+                  '/' +
+                  sug.todosRasgos.length +
+                  ' rasgos): ' +
+                  sug.trio.map((c) => c.nombre).join(', ') +
+                  '.'
+              );
+            } else {
+              partes.push('Aún no tienes cartas en tu inventario.');
+            }
+            for (const fal of sug.faltantes) {
+              const bus = buscarUbicacionDescubiertaParaElemento(fal.elementosCounter);
+              if (bus) {
+                partes.push(
+                  'Falta counter para "' +
+                    fal.nombre +
+                    '": busca a ' +
+                    bus.carta.nombre +
+                    ' en ' +
+                    bus.mapaNombre +
+                    ' (' +
+                    bus.x +
+                    ', ' +
+                    bus.y +
+                    ').'
+                );
+                Juego.mapa.agregarMarcadorMinimapa({
+                  id: 'mk_est_' + bus.carta.id,
+                  mapa: bus.mapa,
+                  x: bus.x,
+                  y: bus.y,
+                  etiqueta: bus.carta.nombre + ' (' + fal.nombre + ')',
+                  color: '#facc15'
+                });
+                Juego.mapa.registrarEntradaDiario({
+                  id: 'pista_est_' + bus.carta.id,
+                  tipo: 'pista',
+                  mapa: bus.mapa,
+                  titulo: 'Ubicación recomendada: ' + bus.carta.nombre,
+                  texto: 'Útil para contrarrestar "' + fal.nombre + '" de ' + jefe.nombre + ' en ' + bus.mapaNombre + '.'
+                });
+              } else {
+                partes.push(
+                  'Para "' +
+                    fal.nombre +
+                    '" aún no has descubierto un mapa con cartas pendientes de ese elemento.'
+                );
+              }
+            }
+            Juego.nucleo.guardarProgreso();
+            Juego.mapa.renderizar();
+            resultadoMsg = partes.join('\n');
+            render();
+          });
+          bloqueConsejos.appendChild(btnNv3);
+        }
         caja.appendChild(bloqueConsejos);
       }
 

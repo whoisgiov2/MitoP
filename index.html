@@ -26,88 +26,93 @@
   <link rel="stylesheet" href="css/animaciones.css">
   <link rel="stylesheet" href="css/coleccion.css">
   <link rel="stylesheet" href="css/exploracion.css">
+  <link rel="stylesheet" href="css/pixel-ui.css">
+  <link rel="stylesheet" href="css/mazo.css">
 </head>
 
-<body>
-  <main id="layout-principal">
-    <section id="zona-juego">
-      <div id="hud-mapa">
-        <div id="indicador-mapa">
-          <strong id="mapa-nombre-actual">Encrucijada de los Mitos</strong>
-          <span id="mapa-detalle-actual">Posición: (14, 10)</span>
-        </div>
-        <span id="mapa-contador-cartas" class="mapa-cartas-badge">Zona central</span>
-        <canvas id="minimapa-canvas" width="112" height="80"></canvas>
-      </div>
-      <div id="contenedor-canvas">
-        <canvas id="juego-canvas" width="320" height="240"></canvas>
-        <div id="transicion-fundido"></div>
-        <div id="banner-mapa" aria-live="polite"></div>
-        <div id="overlay-carta-recogida" class="oculto"></div>
-        <div id="aviso-item-desbloqueado" aria-live="polite"></div>
-        <div id="notificacion" aria-live="polite" role="status"></div>
-      </div>
-      <div id="barra-inferior">
-        <span>Controles: Flechas / WASD mover · E / Espacio interactuar</span>
-        <div class="barra-botones">
-          <button id="btn-reducir-efectos" class="btn-secundario" type="button">Efectos: Activos</button>
-          <button id="btn-duelo" type="button">Duelo de prueba</button>
-          <button id="btn-reiniciar" type="button">Reiniciar progreso</button>
-        </div>
-      </div>
-    </section>
+<body class="pantalla-juego">
+  <main id="escenario-mapa">
+    <canvas id="juego-canvas" width="320" height="240"></canvas>
+    <div id="transicion-fundido"></div>
+    <div id="banner-mapa" aria-live="polite"></div>
+    <div id="overlay-carta-recogida" class="oculto"></div>
+    <div id="aviso-item-desbloqueado" aria-live="polite"></div>
+    <div id="notificacion-cola" aria-live="polite"></div>
+    <div id="notificacion" aria-live="polite" role="status"></div>
 
-    <aside id="panel-inventario">
-      <div id="barra-economia">
+    <header id="hud-sup-izq" class="hud-flotante">
+      <div id="hud-mapa-nombre-chip" class="marco-pixel-hud">
+        <strong id="mapa-nombre-actual">Encrucijada de los Mitos</strong>
+        <span id="mapa-detalle-actual">Posición: (14, 10)</span>
+        <span id="mapa-contador-cartas" class="mapa-cartas-badge">Zona central</span>
+      </div>
+      <div id="barra-economia" class="marco-pixel-hud">
         <span class="eco-item">Monedas: <strong id="hud-monedas-valor">40</strong></span>
         <span class="eco-item">Esencia: <strong id="hud-esencia-valor">3</strong></span>
       </div>
-      <div id="tabs-panel">
-        <button id="tab-inventario" class="tab-btn activa" type="button">Inventario</button>
-        <button id="tab-coleccion" class="tab-btn" type="button">Colección</button>
-        <button id="tab-diario" class="tab-btn" type="button">Diario</button>
-        <button id="tab-reliquias" class="tab-btn" type="button">Reliquias</button>
-        <button id="tab-vestuario" class="tab-btn" type="button">Vestuario</button>
-        <button id="tab-mapa" class="tab-btn" type="button">Mapa</button>
-      </div>
+      <div id="hud-ayuda-contextual" class="marco-pixel-hud oculto" role="note"></div>
+    </header>
 
-      <div id="vista-inventario">
-        <div id="encabezado-inventario">
-          <h2>Inventario de Cartas</h2>
-          <span id="contador-cartas">0 / 145</span>
-        </div>
-        <div id="acciones-inventario">
-          <span id="resumen-mazo">Mazo: 0 / 3</span>
-          <button id="btn-abrir-mazo" class="btn-secundario" type="button">Armar mazo</button>
-        </div>
-        <div id="lista-inventario"></div>
-        <div id="vista-armado-mazo" class="oculto"></div>
+    <aside id="hud-sup-der" class="hud-flotante">
+      <button id="btn-toggle-minimapa" class="hud-btn-mini" type="button" title="Alternar minimapa (M)">Minimapa (M)</button>
+      <div id="hud-minimapa-caja" class="marco-pixel-hud">
+        <canvas id="minimapa-canvas" width="112" height="80"></canvas>
       </div>
-
-      <div id="vista-vestuario" class="oculto">
-        <div id="vestuario-preview-caja">
-          <div id="vestuario-controles"></div>
-          <canvas id="vestuario-canvas" width="288" height="384"></canvas>
-          <div id="vestuario-preview-estado" class="tarjeta-meta"></div>
-        </div>
-        <div id="vestuario-total-stats"></div>
-        <div id="vestuario-categorias"></div>
-        <div id="vestuario-detalle"></div>
-        <div id="vestuario-items"></div>
-      </div>
-
-      <div id="vista-mapa" class="oculto"></div>
-      <div id="vista-coleccion" class="oculto"></div>
-      <div id="vista-diario" class="oculto"></div>
-      <div id="vista-reliquias" class="oculto"></div>
     </aside>
+
+    <div id="hud-tactil" class="oculto" aria-label="Controles táctiles">
+      <div class="tactil-dpad">
+        <button id="btn-tactil-up" class="tactil-btn" type="button" aria-label="Arriba">▲</button>
+        <div class="tactil-fila">
+          <button id="btn-tactil-left" class="tactil-btn" type="button" aria-label="Izquierda">◀</button>
+          <button id="btn-tactil-down" class="tactil-btn" type="button" aria-label="Abajo">▼</button>
+          <button id="btn-tactil-right" class="tactil-btn" type="button" aria-label="Derecha">▶</button>
+        </div>
+      </div>
+      <button id="btn-tactil-accion" class="tactil-btn tactil-accion" type="button">Interactuar</button>
+    </div>
+
+    <nav id="hud-inf-der" class="hud-flotante marco-pixel-hud" aria-label="Secciones rápidas">
+      <div id="barra-secciones-botones"></div>
+      <button id="btn-cola-avisos" class="hud-btn-mini oculto" type="button"></button>
+      <button id="btn-abrir-menu-principal" class="hud-btn-mini" type="button">Menú (Esc)</button>
+    </nav>
+
+    <pre id="panel-debug-render" class="oculto" aria-live="off"></pre>
   </main>
+
+  <section id="panel-seccion-overlay" class="oculto" aria-modal="true" role="dialog">
+    <div id="panel-seccion-marco" class="marco-pixel-oro">
+      <header id="panel-seccion-cabecera">
+        <h2 id="panel-seccion-titulo">Sección</h2>
+        <nav id="panel-seccion-nav" aria-label="Cambiar de sección"></nav>
+        <button id="btn-cerrar-seccion" class="btn-secundario" type="button">Cerrar (Esc)</button>
+      </header>
+      <div id="panel-seccion-cuerpo"></div>
+    </div>
+  </section>
+
+  <div id="vistas-legacy-pool" class="oculto" aria-hidden="true">
+    <div id="vista-vestuario">
+      <div id="vestuario-preview-caja">
+        <div id="vestuario-controles"></div>
+        <canvas id="vestuario-canvas" width="288" height="384"></canvas>
+        <div id="vestuario-preview-estado" class="tarjeta-meta"></div>
+      </div>
+      <div id="vestuario-total-stats"></div>
+      <div id="vestuario-categorias"></div>
+      <div id="vestuario-detalle"></div>
+      <div id="vestuario-items"></div>
+    </div>
+  </div>
 
   <div id="modal-detalle-carta" class="oculto" aria-modal="true" role="dialog"></div>
   <div id="modal-dialogo" class="oculto" aria-modal="true" role="dialog"></div>
   <div id="modal-puzzle" class="oculto" aria-modal="true" role="dialog"></div>
   <div id="modal-precombate-jefe" class="oculto" aria-modal="true" role="dialog"></div>
   <div id="modal-tienda" class="oculto" aria-modal="true" role="dialog"></div>
+  <div id="modal-seleccion-personaje" class="oculto" aria-modal="true" role="dialog"></div>
+  <section id="overlay-recompensa-celebracion" class="oculto" aria-modal="true" role="dialog"></section>
 
   <section id="pantalla-duelo" class="oculto" aria-modal="true" role="dialog">
     <div id="duelo-contenedor">
@@ -143,6 +148,7 @@
   </section>
 
   <script src="js/config.js"></script>
+  <script src="js/nucleo/semilla.js"></script>
   <script src="js/datos/sprites.js"></script>
   <script src="js/datos/sprites_culturas.js"></script>
   <script src="js/datos/sprites_china.js"></script>
@@ -170,6 +176,9 @@
   <script src="js/datos/integracion_html.js"></script>
   <script src="js/datos/vestuario_esqueleto.js"></script>
   <script src="js/datos/vestuario_detalle.js"></script>
+  <script src="js/datos/pasivas.js"></script>
+  <script src="js/datos/personajes-base.js"></script>
+  <script src="js/datos/cuerpos-base.js"></script>
   <script src="js/datos/decoracion/constructor_decoracion.js"></script>
   <script src="js/datos/decoracion/nordica.js"></script>
   <script src="js/datos/decoracion/mexica.js"></script>
@@ -199,18 +208,55 @@
   <script src="js/datos/consejos.js"></script>
   <script src="js/datos/reliquias.js"></script>
   <script src="js/datos/economia.js"></script>
+  <script src="js/datos/hallazgos/constructor_hallazgos.js"></script>
+  <script src="js/datos/hallazgos/hub.js"></script>
+  <script src="js/datos/hallazgos/nordica.js"></script>
+  <script src="js/datos/hallazgos/mexica.js"></script>
+  <script src="js/datos/hallazgos/griega.js"></script>
+  <script src="js/datos/hallazgos/japonesa.js"></script>
+  <script src="js/datos/hallazgos/yoruba.js"></script>
+  <script src="js/datos/hallazgos/egipcia.js"></script>
+  <script src="js/datos/hallazgos/china.js"></script>
+  <script src="js/datos/hallazgos/hindu.js"></script>
+  <script src="js/datos/hallazgos/coreana.js"></script>
+  <script src="js/datos/hallazgos/celta.js"></script>
+  <script src="js/datos/hallazgos/inca.js"></script>
+  <script src="js/datos/puzles/pieles.js"></script>
+  <script src="js/datos/puzles/lexico/neutral.js"></script>
+  <script src="js/datos/puzles/lexico/nordica.js"></script>
+  <script src="js/datos/puzles/lexico/mexica.js"></script>
+  <script src="js/datos/puzles/lexico/griega.js"></script>
+  <script src="js/datos/puzles/lexico/japonesa.js"></script>
+  <script src="js/datos/puzles/lexico/yoruba.js"></script>
+  <script src="js/datos/puzles/lexico/egipcia.js"></script>
+  <script src="js/datos/puzles/lexico/china.js"></script>
+  <script src="js/datos/puzles/lexico/hindu.js"></script>
+  <script src="js/datos/puzles/lexico/coreana.js"></script>
+  <script src="js/datos/puzles/lexico/celta.js"></script>
+  <script src="js/datos/puzles/lexico/inca.js"></script>
+  <script src="js/datos/puzles/matriz_cultural.js"></script>
   <script src="js/nucleo/estado.js"></script>
   <script src="js/nucleo/guardado.js"></script>
+  <script src="js/nucleo/pasivas.js"></script>
+  <script src="js/nucleo/escritura-ancestral.js"></script>
   <script src="js/nucleo/animacion.js"></script>
   <script src="js/nucleo/input.js"></script>
   <script src="js/mapa/exploracion.js"></script>
   <script src="js/mapa/personaje.js"></script>
   <script src="js/mapa/sitios.js"></script>
+  <script src="js/puzles/registro.js"></script>
+  <script src="js/puzles/plantillas_base.js"></script>
+  <script src="js/puzles/plantillas_logica.js"></script>
+  <script src="js/puzles/plantillas_mundo.js"></script>
+  <script src="js/puzles/panel.js"></script>
   <script src="js/mapa/puzzles.js"></script>
   <script src="js/mapa/npcs.js"></script>
+  <script src="js/mapa/reparto.js"></script>
+  <script src="js/mapa/mundo_semilla.js"></script>
   <script src="js/nucleo/economia.js"></script>
   <script src="js/mapa/render_tiles.js"></script>
   <script src="js/mapa/render_sitios.js"></script>
+  <script src="js/mapa/atmosfera.js"></script>
   <script src="js/mapa/render.js"></script>
   <script src="js/duelo/fx.js"></script>
   <script src="js/duelo/render.js"></script>
@@ -225,6 +271,8 @@
   <script src="js/duelo/interfaz.js"></script>
   <script src="js/ui/carta_fondos.js"></script>
   <script src="js/ui/carta_render.js"></script>
+  <script src="js/ui/iconos.js"></script>
+  <script src="js/ui/recompensas.js"></script>
   <script src="js/ui/notificaciones.js"></script>
   <script src="js/ui/inventario.js"></script>
   <script src="js/ui/coleccion.js"></script>
@@ -236,6 +284,14 @@
   <script src="js/ui/tienda.js"></script>
   <script src="js/ui/vestuario.js"></script>
   <script src="js/ui/menus.js"></script>
+  <script src="js/ui/secciones.js"></script>
+  <script src="js/ui/componentes/selector-cartas-puzzle.js"></script>
+  <script src="js/ui/componente_semilla.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/secciones_registro.js"></script>
+  <script src="js/ui/personaje_seleccion.js"></script>
+  <script src="js/ui/personaje.js"></script>
+  <script src="js/ui/mazo.js"></script>
   <script src="js/nucleo/bucle.js"></script>
 </body>
 

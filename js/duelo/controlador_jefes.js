@@ -57,6 +57,13 @@
         : 'Rasgos conocidos: 0 de ' + cob.totalRasgos + ' (habla con un estratega o combate para descubrirlos)';
     caja.appendChild(resumenCob);
 
+    const detRasgos = document.createElement('details');
+    detRasgos.className = 'detalle-plegable';
+    const sumRasgos = document.createElement('summary');
+    sumRasgos.textContent =
+      'Ver rasgos conocidos del jefe (' + cob.conocidos + '/' + cob.totalRasgos + ')';
+    detRasgos.appendChild(sumRasgos);
+
     const listaRasgos = document.createElement('div');
     listaRasgos.className = 'jefe-escudos-lista';
     for (const r of cob.detalle) {
@@ -92,7 +99,8 @@
       }
       listaRasgos.appendChild(fila);
     }
-    caja.appendChild(listaRasgos);
+    detRasgos.appendChild(listaRasgos);
+    caja.appendChild(detRasgos);
 
     const filaCartas = document.createElement('div');
     filaCartas.className = 'duelo-cartas-fila';
@@ -360,7 +368,13 @@
         const base = Juego.mapa.obtenerCartaPorId(cartaId);
         if (!base) continue;
         const statsCarta = Juego.duelo.calcularStatsCarta(base, Juego.balance);
-        const xpOtorgada = Math.round(xpBase * (1 + (statsCarta.bonoXpPct || 0) / 100));
+        const xpReliquia = Math.round(xpBase * (1 + (statsCarta.bonoXpPct || 0) / 100));
+        const xpOtorgada =
+          Juego.pasivas && typeof Juego.pasivas.modificador === 'function'
+            ? Juego.pasivas.modificador('progresion', 'xp_jefe', xpReliquia, {
+                xpBaseSinBonos: xpBase
+              })
+            : xpReliquia;
         const antes = Juego.mapa.obtenerProgresoCarta(cartaId);
         const despues = Juego.duelo.aplicarXpACarta(antes, xpOtorgada, Juego.balance);
         Juego.estado.progresoCartas[cartaId] = {

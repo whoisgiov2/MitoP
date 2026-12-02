@@ -79,9 +79,40 @@
     misionesCompletadas: [],
     atajosPagados: [],
     tesorosCobrados: [],
+    semilla: null,
+    versionDatosReparto:
+      Juego.config.REPARTO && Juego.config.REPARTO.VERSION_DATOS != null
+        ? Juego.config.REPARTO.VERSION_DATOS
+        : 1,
+    reparto: null,
+    hallazgosRecogidos: [],
+    zonasMapaVisitadas: {},
+    puzlesInstancias: {},
+    puzlesNotas: {},
+    fragmentosPistasDescubiertos: [],
+    mercaderesConocidos: [],
+    historialDialogos: [],
+    pistasVistas: [],
+    entradasDiarioUsadas: [],
+    novedadesSecciones: {},
+    preferenciasUI: {
+      mostrarMinimapa: null,
+      tiempoAtenuacionBarraMs: 4500,
+      ayudasDescartadas: [],
+      noMostrarAyudas: false,
+      diarioCompacto: true
+    },
     pestanaActiva: 'inventario',
     categoriaVestuario: 'cuerpo',
     itemVestuarioSeleccionado: 'default_cuerpo',
+    personajeBaseId: null,
+    cuerpo: 'generico',
+    avisoElegirPersonajeMostrado: false,
+    mapasReveladosCartografo: [],
+    esPartidaNuevaSinPersonaje: true,
+    versionDatosMundo: 2,
+    avisoVersionSemilla: '',
+    mundoGenerado: null,
     reducirEfectos:
       typeof window !== 'undefined' &&
       window.matchMedia &&

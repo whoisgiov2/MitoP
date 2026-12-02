@@ -6,7 +6,8 @@
   const filtros = {
     cultura: 'todas',
     rareza: 'todas',
-    origen: 'todos'
+    origen: 'todos',
+    seleccionadaId: null
   };
 
   let modalAbierto = false;
@@ -201,18 +202,147 @@
     modal.appendChild(caja);
   }
 
-  function actualizarColeccionUI() {
-    const vista = document.getElementById('vista-coleccion');
-    if (!vista) return;
+  function renderizarDetalleColeccion(panel, cartaBase, obtenida) {
+    panel.replaceChildren();
+    if (!cartaBase) {
+      const vac = document.createElement('p');
+      vac.className = 'inventario-vacio';
+      vac.textContent = 'Selecciona una carta de la cuadrícula.';
+      panel.appendChild(vac);
+      return;
+    }
 
+    const esObtenida = Boolean(obtenida);
+    const carta = esObtenida
+      ? Juego.mapa.obtenerCartaConNivel(cartaBase.id) || cartaBase
+      : cartaBase;
+    const stats = Juego.duelo.calcularStatsCarta(carta);
+    const esJefe = Juego.ui.esCartaDeJefe(carta.id);
+
+    const head = document.createElement('div');
+    head.className = 'detalle-lateral-cabecera';
+    head.appendChild(
+      Juego.ui.crearCanvasCarta(carta, 0.95, { bloqueada: !esObtenida })
+    );
+
+    const info = document.createElement('div');
+    info.className = 'detalle-lateral-resumen';
+
+    const tit = document.createElement('h3');
+    tit.className = 'modal-carta-titulo';
+    tit.textContent = esObtenida ? carta.nombre : 'Carta sin descubrir';
+
+    const badges = document.createElement('div');
+    badges.className = 'modal-carta-badges';
+    const bCult = document.createElement('span');
+    bCult.className = 'etiqueta-rareza';
+    bCult.textContent = carta.cultura;
+    badges.appendChild(bCult);
+    if (esObtenida) {
+      const bRar = document.createElement('span');
+      bRar.className = 'etiqueta-rareza rareza-' + carta.rareza;
+      bRar.textContent = esJefe ? carta.rareza + ' · jefe' : carta.rareza;
+      badges.appendChild(bRar);
+    }
+
+    info.appendChild(tit);
+    info.appendChild(badges);
+    head.appendChild(info);
+    panel.appendChild(head);
+
+    if (!esObtenida) {
+      const pista = document.createElement('p');
+      pista.className = 'tarjeta-descripcion texto-legible';
+      pista.textContent =
+        'Carta bloqueada (' +
+        carta.cultura +
+        '). Explora su territorio o derrota al jefe correspondiente para revelarla.';
+      panel.appendChild(pista);
+      return;
+    }
+
+    const statsResumen = document.createElement('div');
+    statsResumen.className = 'modal-carta-bloque';
+    statsResumen.textContent =
+      'Nv.' +
+      stats.nivel +
+      ' · Costo ' +
+      stats.costo +
+      ' · ATQ ' +
+      stats.ataque +
+      ' · DEF ' +
+      stats.defensa +
+      ' · VIDA ' +
+      stats.vida;
+    panel.appendChild(statsResumen);
+
+    const det = document.createElement('details');
+    det.className = 'detalle-plegable';
+    const sum = document.createElement('summary');
+    sum.textContent = 'Habilidad, afinidad y registro';
+    det.appendChild(sum);
+
+    const hab = document.createElement('div');
+    hab.className = 'tarjeta-meta';
+    hab.textContent = 'Habilidad: ' + Juego.duelo.formatearHabilidad(stats.habilidad);
+    det.appendChild(hab);
+
+    if (carta.justificacionElemento) {
+      const just = document.createElement('div');
+      just.className = 'tarjeta-meta';
+      just.textContent = 'Afinidad elemental: ' + carta.justificacionElemento;
+      det.appendChild(just);
+    }
+    if (carta.descripcion) {
+      const d = document.createElement('p');
+      d.className = 'tarjeta-descripcion texto-legible';
+      d.textContent = carta.descripcion;
+      det.appendChild(d);
+    }
+    if (carta.fuente) {
+      const f = document.createElement('div');
+      f.className = 'tarjeta-meta';
+      f.textContent = 'Fuente: ' + carta.fuente;
+      det.appendChild(f);
+    }
+    if (carta.nota) {
+      const n = document.createElement('div');
+      n.className = 'tarjeta-meta';
+      n.textContent = 'Nota: ' + carta.nota;
+      det.appendChild(n);
+    }
+    if (carta.itemDesbloqueable) {
+      const it = document.createElement('div');
+      it.className = 'tarjeta-meta';
+      it.textContent =
+        'Ítem (' +
+        carta.itemDesbloqueable.categoria +
+        '): ' +
+        carta.itemDesbloqueable.nombre;
+      det.appendChild(it);
+    }
+    panel.appendChild(det);
+
+    const acc = document.createElement('div');
+    acc.className = 'detalle-lateral-acciones';
+    const btnAmpliar = document.createElement('button');
+    btnAmpliar.type = 'button';
+    btnAmpliar.className = 'btn-secundario';
+    btnAmpliar.textContent = 'Ampliar / ver reverso';
+    btnAmpliar.addEventListener('click', () => abrirDetalleCarta(carta, true));
+    acc.appendChild(btnAmpliar);
+    panel.appendChild(acc);
+  }
+
+  function renderizarColeccionEn(vista) {
+    if (!vista) return;
     vista.replaceChildren();
 
     const obtenidasSet = new Set(Juego.estado.cartasObtenidas || []);
     const todas = Juego.datos.CARTAS || [];
 
-    // Resumen total y por cultura
     const resumen = document.createElement('div');
-    resumen.className = 'coleccion-resumen';
+    resumen.className = 'coleccion-resumen marco-pixel';
 
     const totalEl = document.createElement('div');
     totalEl.className = 'coleccion-total';
@@ -230,6 +360,12 @@
       if (obtenidasSet.has(c.id)) reg.obtenidas += 1;
     }
 
+    const detCult = document.createElement('details');
+    detCult.className = 'detalle-plegable';
+    const sumCult = document.createElement('summary');
+    sumCult.textContent = 'Progreso por cultura (' + porCultura.size + ')';
+    detCult.appendChild(sumCult);
+
     const contCult = document.createElement('div');
     contCult.className = 'coleccion-culturas-progreso';
     for (const [cult, datos] of porCultura.entries()) {
@@ -240,10 +376,10 @@
       chip.textContent = cult + ': ' + datos.obtenidas + '/' + datos.total;
       contCult.appendChild(chip);
     }
-    resumen.appendChild(contCult);
+    detCult.appendChild(contCult);
+    resumen.appendChild(detCult);
     vista.appendChild(resumen);
 
-    // Filtros: cultura, rareza, origen
     const barraFiltros = document.createElement('div');
     barraFiltros.className = 'coleccion-filtros';
 
@@ -262,7 +398,7 @@
       }
       sel.addEventListener('change', () => {
         filtros[clave] = sel.value;
-        actualizarColeccionUI();
+        renderizarColeccionEn(vista);
       });
       wrap.appendChild(sp);
       wrap.appendChild(sel);
@@ -304,9 +440,6 @@
       return true;
     });
 
-    const grid = document.createElement('div');
-    grid.className = 'coleccion-grid';
-
     if (filtradas.length === 0) {
       const vacio = document.createElement('p');
       vacio.className = 'inventario-vacio';
@@ -314,6 +447,22 @@
       vista.appendChild(vacio);
       return;
     }
+
+    if (
+      !filtros.seleccionadaId ||
+      !filtradas.some((c) => c.id === filtros.seleccionadaId)
+    ) {
+      filtros.seleccionadaId = filtradas[0].id;
+    }
+
+    const split = document.createElement('div');
+    split.className = 'panel-maestro-detalle';
+
+    const grid = document.createElement('div');
+    grid.className = 'coleccion-grid grid-iconos-compacto';
+
+    const lateral = document.createElement('aside');
+    lateral.className = 'panel-detalle-lateral';
 
     for (const c of filtradas) {
       const obtenida = obtenidasSet.has(c.id);
@@ -323,22 +472,49 @@
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'coleccion-carta-btn' + (obtenida ? '' : ' bloqueada');
+      btn.className =
+        'coleccion-carta-btn' +
+        (obtenida ? '' : ' bloqueada') +
+        (c.id === filtros.seleccionadaId ? ' seleccionada' : '');
       btn.title = obtenida
         ? c.nombre + ' (' + c.cultura + ')'
         : 'Sin descubrir (' + c.cultura + ')';
 
       btn.appendChild(
-        Juego.ui.crearCanvasCarta(cartaVista, 0.72, { bloqueada: !obtenida })
+        Juego.ui.crearCanvasCarta(cartaVista, 0.56, { bloqueada: !obtenida })
       );
 
       btn.addEventListener('click', () => {
-        abrirDetalleCarta(cartaVista, obtenida);
+        filtros.seleccionadaId = c.id;
+        for (const ch of grid.children) ch.classList.remove('seleccionada');
+        btn.classList.add('seleccionada');
+        renderizarDetalleColeccion(lateral, cartaVista, obtenida);
       });
       grid.appendChild(btn);
     }
 
-    vista.appendChild(grid);
+    const sel = filtradas.find((c) => c.id === filtros.seleccionadaId) || filtradas[0];
+    const selObtenida = obtenidasSet.has(sel.id);
+    const selVista = selObtenida ? Juego.mapa.obtenerCartaConNivel(sel.id) || sel : sel;
+    renderizarDetalleColeccion(lateral, selVista, selObtenida);
+
+    split.appendChild(grid);
+    split.appendChild(lateral);
+    vista.appendChild(split);
+  }
+
+  function actualizarColeccionUI() {
+    const cuerpo = document.getElementById('panel-seccion-cuerpo');
+    if (
+      cuerpo &&
+      Juego.ui.secciones &&
+      typeof Juego.ui.secciones.activa === 'function' &&
+      Juego.ui.secciones.activa() === 'coleccion'
+    ) {
+      renderizarColeccionEn(cuerpo);
+    }
+    const vista = document.getElementById('vista-coleccion');
+    if (vista) renderizarColeccionEn(vista);
   }
 
   function inicializarModalColeccion() {
@@ -354,6 +530,7 @@
   }
 
   Object.assign(Juego.ui, {
+    renderizarColeccionEn: renderizarColeccionEn,
     actualizarColeccionUI: actualizarColeccionUI,
     abrirDetalleCarta: abrirDetalleCarta,
     cerrarDetalleCarta: cerrarDetalleCarta,

@@ -39,6 +39,30 @@
         misionesCompletadas: [...(Juego.estado.misionesCompletadas || [])],
         atajosPagados: [...(Juego.estado.atajosPagados || [])],
         tesorosCobrados: [...(Juego.estado.tesorosCobrados || [])],
+        semilla: Juego.estado.semilla || (Juego.semilla ? Juego.semilla.actual() : null),
+        versionDatos:
+          Juego.config.REPARTO && Juego.config.REPARTO.VERSION_DATOS != null
+            ? Juego.config.REPARTO.VERSION_DATOS
+            : 1,
+        versionDatosReparto: Juego.estado.versionDatosReparto,
+        reparto: Juego.estado.reparto || null,
+        hallazgosRecogidos: [...(Juego.estado.hallazgosRecogidos || [])],
+        zonasMapaVisitadas: JSON.parse(JSON.stringify(Juego.estado.zonasMapaVisitadas || {})),
+        puzlesInstancias: JSON.parse(JSON.stringify(Juego.estado.puzlesInstancias || {})),
+        puzlesNotas: { ...(Juego.estado.puzlesNotas || {}) },
+        fragmentosPistasDescubiertos: [...(Juego.estado.fragmentosPistasDescubiertos || [])],
+        mercaderesConocidos: [...(Juego.estado.mercaderesConocidos || [])],
+        historialDialogos: [...(Juego.estado.historialDialogos || [])],
+        pistasVistas: [...(Juego.estado.pistasVistas || [])],
+        entradasDiarioUsadas: [...(Juego.estado.entradasDiarioUsadas || [])],
+        novedadesSecciones: { ...(Juego.estado.novedadesSecciones || {}) },
+        preferenciasUI: JSON.parse(JSON.stringify(Juego.estado.preferenciasUI || {})),
+        personajeBaseId: Juego.estado.personajeBaseId,
+        cuerpo: Juego.estado.cuerpo || 'generico',
+        avisoElegirPersonajeMostrado: Boolean(Juego.estado.avisoElegirPersonajeMostrado),
+        mapasReveladosCartografo: [...(Juego.estado.mapasReveladosCartografo || [])],
+        versionDatosMundo: Juego.estado.versionDatosMundo || 2,
+        mundoGenerado: Juego.estado.mundoGenerado ? { ...Juego.estado.mundoGenerado } : null,
         reducirEfectos: Boolean(Juego.estado.reducirEfectos)
       };
       localStorage.setItem(Juego.config.STORAGE_KEY, JSON.stringify(datos));
@@ -91,14 +115,62 @@
     Juego.estado.misionesCompletadas = [];
     Juego.estado.atajosPagados = [];
     Juego.estado.tesorosCobrados = [];
+    const versionActual =
+      Juego.config.REPARTO && Juego.config.REPARTO.VERSION_DATOS != null
+        ? Juego.config.REPARTO.VERSION_DATOS
+        : 1;
+    Juego.estado.semilla = null;
+    Juego.estado.versionDatosReparto = versionActual;
+    Juego.estado.reparto = null;
+    Juego.estado.hallazgosRecogidos = [];
+    Juego.estado.zonasMapaVisitadas = {};
+    Juego.estado.puzlesInstancias = {};
+    Juego.estado.puzlesNotas = {};
+    Juego.estado.fragmentosPistasDescubiertos = [];
+    Juego.estado.mercaderesConocidos = [];
+    Juego.estado.historialDialogos = [];
+    Juego.estado.pistasVistas = [];
+    Juego.estado.entradasDiarioUsadas = [];
+    Juego.estado.novedadesSecciones = {};
+    Juego.estado.personajeBaseId = null;
+    Juego.estado.cuerpo = 'generico';
+    Juego.estado.avisoElegirPersonajeMostrado = false;
+    Juego.estado.mapasReveladosCartografo = [];
+    Juego.estado.esPartidaNuevaSinPersonaje = true;
+    Juego.estado.versionDatosMundo =
+      Juego.config.MUNDO && Juego.config.MUNDO.VERSION_DATOS != null
+        ? Juego.config.MUNDO.VERSION_DATOS
+        : 2;
+    Juego.estado.avisoVersionSemilla = '';
+    Juego.estado.mundoGenerado = null;
+    Juego.estado.preferenciasUI = {
+      mostrarMinimapa: null,
+      tiempoAtenuacionBarraMs: 4500,
+      ayudasDescartadas: [],
+      noMostrarAyudas: false,
+      diarioCompacto: true
+    };
 
+    let datos = null;
     try {
       const crudo = localStorage.getItem(Juego.config.STORAGE_KEY);
-      if (!crudo) return;
-      const datos = JSON.parse(crudo);
-      if (!datos || typeof datos !== 'object') return;
+      if (crudo) {
+        const parsed = JSON.parse(crudo);
+        if (parsed && typeof parsed === 'object') datos = parsed;
+      }
+    } catch (_errParse) {
+      datos = null;
+    }
 
-      if (typeof datos.mapaActual === 'string' && Juego.mapa.obtenerMapaPorId(datos.mapaActual)) {
+    const semillaUrl = Juego.semilla && typeof Juego.semilla.leerDesdeUrl === 'function'
+      ? Juego.semilla.leerDesdeUrl()
+      : '';
+
+    const forzarNuevaPorUrl = Boolean(semillaUrl && (!datos || datos.semilla !== semillaUrl));
+
+    if (datos && !forzarNuevaPorUrl) {
+      try {
+        if (typeof datos.mapaActual === 'string' && Juego.mapa.obtenerMapaPorId(datos.mapaActual)) {
         Juego.estado.mapaActual = datos.mapaActual;
         Juego.mapa.cargarMapaActivo(Juego.estado.mapaActual);
       }
@@ -375,12 +447,206 @@
       if (Array.isArray(datos.tesorosCobrados)) {
         Juego.estado.tesorosCobrados = Array.from(new Set(datos.tesorosCobrados.filter((id) => typeof id === 'string')));
       }
-    } catch (_err) {
-      // Si los datos guardados están corruptos, se conserva el estado inicial
+      if (Array.isArray(datos.hallazgosRecogidos)) {
+        Juego.estado.hallazgosRecogidos = Array.from(new Set(datos.hallazgosRecogidos.filter((id) => typeof id === 'string')));
+      }
+      if (datos.zonasMapaVisitadas && typeof datos.zonasMapaVisitadas === 'object') {
+        for (const [mId, listaZ] of Object.entries(datos.zonasMapaVisitadas)) {
+          if (typeof mId === 'string' && Array.isArray(listaZ)) {
+            Juego.estado.zonasMapaVisitadas[mId] = Array.from(new Set(listaZ.filter((z) => typeof z === 'string')));
+          }
+        }
+      }
+      if (typeof datos.semilla === 'string' && datos.semilla.trim()) {
+        Juego.estado.semilla = datos.semilla.trim();
+      }
+      if (Number.isInteger(datos.versionDatosReparto)) {
+        Juego.estado.versionDatosReparto = datos.versionDatosReparto;
+      } else if (Number.isInteger(datos.versionDatos)) {
+        Juego.estado.versionDatosReparto = datos.versionDatos;
+      } else {
+        Juego.estado.versionDatosReparto = 0;
+      }
+      if (datos.reparto && typeof datos.reparto === 'object' && Array.isArray(datos.reparto.asignacionesCartas)) {
+        Juego.estado.reparto = datos.reparto;
+      }
+      if (datos.puzlesInstancias && typeof datos.puzlesInstancias === 'object') {
+        Juego.estado.puzlesInstancias = JSON.parse(JSON.stringify(datos.puzlesInstancias));
+      }
+      if (datos.puzlesNotas && typeof datos.puzlesNotas === 'object') {
+        for (const [sId, nota] of Object.entries(datos.puzlesNotas)) {
+          if (typeof sId === 'string' && typeof nota === 'string') {
+            Juego.estado.puzlesNotas[sId] = nota.slice(0, 600);
+          }
+        }
+      }
+      if (Array.isArray(datos.fragmentosPistasDescubiertos)) {
+        Juego.estado.fragmentosPistasDescubiertos = Array.from(
+          new Set(datos.fragmentosPistasDescubiertos.filter((id) => typeof id === 'string'))
+        );
+      }
+      if (Array.isArray(datos.mercaderesConocidos)) {
+        Juego.estado.mercaderesConocidos = Array.from(
+          new Set(datos.mercaderesConocidos.filter((id) => typeof id === 'string'))
+        );
+      }
+      if (Array.isArray(datos.historialDialogos)) {
+        Juego.estado.historialDialogos = datos.historialDialogos.filter(
+          (h) => h && typeof h === 'object' && typeof h.id === 'string'
+        );
+      }
+      if (Array.isArray(datos.pistasVistas)) {
+        Juego.estado.pistasVistas = Array.from(
+          new Set(datos.pistasVistas.filter((id) => typeof id === 'string'))
+        );
+      }
+      if (Array.isArray(datos.entradasDiarioUsadas)) {
+        Juego.estado.entradasDiarioUsadas = Array.from(
+          new Set(datos.entradasDiarioUsadas.filter((id) => typeof id === 'string'))
+        );
+      }
+      if (datos.novedadesSecciones && typeof datos.novedadesSecciones === 'object') {
+        Juego.estado.novedadesSecciones = { ...datos.novedadesSecciones };
+      }
+      if (datos.preferenciasUI && typeof datos.preferenciasUI === 'object') {
+        Juego.estado.preferenciasUI = {
+          ...Juego.estado.preferenciasUI,
+          ...datos.preferenciasUI
+        };
+      }
+      if (Object.prototype.hasOwnProperty.call(datos, 'personajeBaseId')) {
+        if (typeof datos.personajeBaseId === 'string' && datos.personajeBaseId) {
+          const pj =
+            Juego.datos && typeof Juego.datos.obtenerPersonajeBasePorId === 'function'
+              ? Juego.datos.obtenerPersonajeBasePorId(datos.personajeBaseId)
+              : null;
+          Juego.estado.personajeBaseId = pj ? pj.id : 'generico';
+          Juego.estado.cuerpo =
+            typeof datos.cuerpo === 'string' && datos.cuerpo
+              ? datos.cuerpo
+              : pj
+                ? pj.cuerpo
+                : 'generico';
+          Juego.estado.esPartidaNuevaSinPersonaje = false;
+        } else {
+          // Nueva partida que aún no confirmó personaje
+          Juego.estado.personajeBaseId = null;
+          Juego.estado.cuerpo = 'generico';
+          Juego.estado.esPartidaNuevaSinPersonaje = true;
+        }
+      } else {
+        // Partida antigua sin personaje base: asigna genérico y ofrece aviso único
+        Juego.estado.personajeBaseId = 'generico';
+        Juego.estado.cuerpo = 'generico';
+        Juego.estado.esPartidaNuevaSinPersonaje = false;
+      }
+      Juego.estado.avisoElegirPersonajeMostrado = Boolean(datos.avisoElegirPersonajeMostrado);
+      if (Array.isArray(datos.mapasReveladosCartografo)) {
+        Juego.estado.mapasReveladosCartografo = Array.from(
+          new Set(datos.mapasReveladosCartografo.filter((id) => typeof id === 'string'))
+        );
+      }
+      if (datos.mundoGenerado && typeof datos.mundoGenerado === 'object') {
+        Juego.estado.mundoGenerado = { ...datos.mundoGenerado };
+      }
+      if (Number.isInteger(datos.versionDatosMundo)) {
+        Juego.estado.versionDatosMundo = datos.versionDatosMundo;
+      }
+      } catch (_err) {
+        // Si los datos guardados están corruptos, se conserva el estado inicial
+      }
+    }
+
+    // Fase 1: Resolver semilla, compatibilidad con partidas antiguas ("mundo clásico") o mundo sembrado completo
+    if (Juego.semilla && typeof Juego.semilla.establecer === 'function') {
+      const semillaFinal = forzarNuevaPorUrl
+        ? Juego.semilla.establecer(semillaUrl)
+        : Juego.semilla.establecer(Juego.estado.semilla || semillaUrl || Juego.semilla.generarAleatoria());
+      Juego.estado.semilla = semillaFinal;
+
+      const tieneProgresoPrevio =
+        Boolean(datos && !forzarNuevaPorUrl) &&
+        (Juego.estado.cartasObtenidas.length > 0 ||
+          Juego.estado.zonasVisitadas.length > 1 ||
+          Juego.estado.puzzlesResueltos.length > 0 ||
+          Boolean(datos && datos.semilla && !datos.mundoGenerado));
+
+      const esMundoClasico =
+        Boolean(datos && !forzarNuevaPorUrl) &&
+        (Juego.estado.mundoGenerado
+          ? Boolean(Juego.estado.mundoGenerado.esMundoClasico)
+          : tieneProgresoPrevio);
+
+      const repartoValidoGuardado =
+        !forzarNuevaPorUrl &&
+        Juego.estado.reparto &&
+        Juego.estado.versionDatosReparto === versionActual;
+
+      let debeGuardar = false;
+      if (Juego.mundo && typeof Juego.mundo.generarYAplicarMundo === 'function') {
+        if (repartoValidoGuardado) {
+          // Aplicar topología/disposición sin regenerar reparto ya persistido
+          Juego.mundo.generarYAplicarMundo(semillaFinal, {
+            esMundoClasico: esMundoClasico,
+            versionDatos: Juego.estado.versionDatosMundo,
+            opcionesReparto: {
+              cartasRecogidas: Juego.estado.cartasObtenidas,
+              puzzlesResueltos: Juego.estado.puzzlesResueltos,
+              secretosDescubiertos: Juego.estado.secretosDescubiertos,
+              tesorosCobrados: Juego.estado.tesorosCobrados,
+              hallazgosRecogidos: Juego.estado.hallazgosRecogidos,
+              repartoPrevio: Juego.estado.reparto
+            }
+          });
+          // Conservar el reparto guardado exacto si es válido
+          Juego.mapa.aplicarRepartoAlMundo(Juego.estado.reparto);
+        } else {
+          Juego.mundo.generarYAplicarMundo(semillaFinal, {
+            esMundoClasico: esMundoClasico,
+            versionDatos: esMundoClasico ? 1 : Juego.estado.versionDatosMundo,
+            opcionesReparto: {
+              cartasRecogidas: Juego.estado.cartasObtenidas,
+              puzzlesResueltos: Juego.estado.puzzlesResueltos,
+              secretosDescubiertos: Juego.estado.secretosDescubiertos,
+              tesorosCobrados: Juego.estado.tesorosCobrados,
+              hallazgosRecogidos: Juego.estado.hallazgosRecogidos,
+              repartoPrevio: datos && datos.reparto ? datos.reparto : null
+            }
+          });
+          Juego.estado.versionDatosReparto = versionActual;
+          debeGuardar = true;
+        }
+      } else {
+        const habiaPuzlesGuardados = Object.keys(Juego.estado.puzlesInstancias || {}).length > 0;
+        if (Juego.puzles && typeof Juego.puzles.prepararInstanciasMundo === 'function') {
+          const generadosNuevos = Juego.puzles.prepararInstanciasMundo(semillaFinal);
+          if (generadosNuevos > 0 && !habiaPuzlesGuardados) debeGuardar = true;
+        }
+        if (!repartoValidoGuardado && Juego.mapa && typeof Juego.mapa.generarReparto === 'function') {
+          Juego.estado.reparto = Juego.mapa.generarReparto(semillaFinal, {
+            cartasRecogidas: Juego.estado.cartasObtenidas,
+            puzzlesResueltos: Juego.estado.puzzlesResueltos,
+            secretosDescubiertos: Juego.estado.secretosDescubiertos,
+            tesorosCobrados: Juego.estado.tesorosCobrados,
+            hallazgosRecogidos: Juego.estado.hallazgosRecogidos,
+            repartoPrevio: datos && datos.reparto ? datos.reparto : null
+          });
+          Juego.estado.versionDatosReparto = versionActual;
+          if (Juego.mapa && typeof Juego.mapa.aplicarRepartoAlMundo === 'function') {
+            Juego.mapa.aplicarRepartoAlMundo(Juego.estado.reparto);
+          }
+          debeGuardar = true;
+        } else if (Juego.estado.reparto && Juego.mapa && typeof Juego.mapa.aplicarRepartoAlMundo === 'function') {
+          Juego.mapa.aplicarRepartoAlMundo(Juego.estado.reparto);
+        }
+      }
+      if (debeGuardar) {
+        guardarProgreso();
+      }
     }
   }
 
-  function reiniciarProgreso() {
+  function reiniciarProgreso(semillaOpcional) {
     try {
       localStorage.removeItem(Juego.config.STORAGE_KEY);
     } catch (_err) {
@@ -429,6 +695,66 @@
     Juego.estado.misionesCompletadas = [];
     Juego.estado.atajosPagados = [];
     Juego.estado.tesorosCobrados = [];
+    Juego.estado.hallazgosRecogidos = [];
+    Juego.estado.zonasMapaVisitadas = {};
+    Juego.estado.puzlesInstancias = {};
+    Juego.estado.puzlesNotas = {};
+    Juego.estado.fragmentosPistasDescubiertos = [];
+    Juego.estado.mercaderesConocidos = [];
+    Juego.estado.historialDialogos = [];
+    Juego.estado.pistasVistas = [];
+    Juego.estado.entradasDiarioUsadas = [];
+    Juego.estado.novedadesSecciones = {};
+    Juego.estado.personajeBaseId = null;
+    Juego.estado.cuerpo = 'generico';
+    Juego.estado.avisoElegirPersonajeMostrado = false;
+    Juego.estado.mapasReveladosCartografo = [];
+    Juego.estado.esPartidaNuevaSinPersonaje = true;
+    Juego.estado.versionDatosMundo =
+      Juego.config.MUNDO && Juego.config.MUNDO.VERSION_DATOS != null
+        ? Juego.config.MUNDO.VERSION_DATOS
+        : 2;
+    Juego.estado.avisoVersionSemilla = '';
+    Juego.estado.mundoGenerado = null;
+    Juego.estado.preferenciasUI = {
+      mostrarMinimapa: null,
+      tiempoAtenuacionBarraMs: 4500,
+      ayudasDescartadas: [],
+      noMostrarAyudas: false,
+      diarioCompacto: true
+    };
+    Juego.estado.versionDatosReparto =
+      Juego.config.REPARTO && Juego.config.REPARTO.VERSION_DATOS != null
+        ? Juego.config.REPARTO.VERSION_DATOS
+        : 1;
+    if (Juego.semilla && typeof Juego.semilla.establecer === 'function') {
+      const parsed =
+        typeof Juego.semilla.parsearCodigo === 'function'
+          ? Juego.semilla.parsearCodigo(semillaOpcional || '')
+          : { semillaLimpia: semillaOpcional || '', otraVersion: false, aviso: '' };
+      const nuevaSemilla = Juego.semilla.establecer(parsed.semillaLimpia || Juego.semilla.generarAleatoria());
+      Juego.estado.semilla = nuevaSemilla;
+      Juego.estado.avisoVersionSemilla = parsed.otraVersion ? parsed.aviso : '';
+      if (Juego.mundo && typeof Juego.mundo.generarYAplicarMundo === 'function') {
+        Juego.mundo.generarYAplicarMundo(nuevaSemilla, { esMundoClasico: false });
+      } else {
+        if (Juego.puzles && typeof Juego.puzles.prepararInstanciasMundo === 'function') {
+          Juego.puzles.prepararInstanciasMundo(nuevaSemilla);
+        }
+        if (Juego.mapa && typeof Juego.mapa.generarReparto === 'function') {
+          Juego.estado.reparto = Juego.mapa.generarReparto(nuevaSemilla, {
+            cartasRecogidas: [],
+            puzzlesResueltos: [],
+            secretosDescubiertos: [],
+            tesorosCobrados: []
+          });
+          if (typeof Juego.mapa.aplicarRepartoAlMundo === 'function') {
+            Juego.mapa.aplicarRepartoAlMundo(Juego.estado.reparto);
+          }
+        }
+      }
+      guardarProgreso();
+    }
     Juego.estado.reducirEfectos =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -454,6 +780,9 @@
       Juego.economia.actualizarBarraEconomiaUI(false);
     }
     Juego.mapa.renderizar();
+    if (Juego.ui && typeof Juego.ui.abrirSeleccionPersonaje === 'function') {
+      Juego.ui.abrirSeleccionPersonaje({ permitirCancelar: false });
+    }
   }
 
 

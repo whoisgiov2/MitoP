@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MitoCartas - Prueba Automática de Render y Huella Estática</title>
+  <link rel="stylesheet" href="../css/estilos.css">
+  <style>
+    body { display: block; padding: 16px; background: #0f172a; color: #e2e8f0; }
+    .pr-wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .pr-banner { padding: 12px; border: 2px solid #48bb78; background: #14281f; font-weight: bold; }
+    .pr-banner.fallo { border-color: #f56565; background: #2d1414; color: #fed7d7; }
+    .pr-lista { background: #1a202c; border: 1px solid #2d3748; padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .pr-ok { color: #68d391; }
+    .pr-err { color: #fc8181; }
+    #juego-canvas { border: 2px solid #334155; display: block; max-width: 100%; }
+  </style>
+</head>
+
+<body>
+  <main class="pr-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h1 style="font-size:17px;color:#fde047;">Prueba Automática de Render y Detalles Estáticos</h1>
+      <button id="btn-reejecutar" type="button" class="btn-primario">Ejecutar de nuevo</button>
+    </div>
+    <div id="pr-resumen" class="pr-banner">Ejecutando pruebas de render...</div>
+    <canvas id="juego-canvas" width="640" height="480"></canvas>
+    <div id="pr-detalle" class="pr-lista"></div>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/datos/sprites.js"></script>
+  <script src="../js/datos/sprites_culturas.js"></script>
+  <script src="../js/datos/sprites_china.js"></script>
+  <script src="../js/datos/sprites_integracion.js"></script>
+  <script src="../js/datos/habilidades.js"></script>
+  <script src="../js/datos/items.js"></script>
+  <script src="../js/datos/cartas.js"></script>
+  <script src="../js/datos/jefes.js"></script>
+  <script src="../js/datos/mapas.js"></script>
+  <script src="../js/datos/sitios.js"></script>
+  <script src="../js/datos/npcs.js"></script>
+  <script src="../js/datos/china_cartas.js"></script>
+  <script src="../js/datos/china_mundo.js"></script>
+  <script src="../js/datos/integracion_html.js"></script>
+  <script src="../js/datos/decoracion/constructor_decoracion.js"></script>
+  <script src="../js/datos/decoracion/nordica.js"></script>
+  <script src="../js/datos/mundos/constructor_mundo.js"></script>
+  <script src="../js/datos/mundos/nordica.js"></script>
+  <script src="../js/nucleo/estado.js"></script>
+  <script src="../js/nucleo/animacion.js"></script>
+  <script src="../js/mapa/exploracion.js"></script>
+  <script src="../js/mapa/personaje.js"></script>
+  <script src="../js/mapa/sitios.js"></script>
+  <script src="../js/mapa/npcs.js"></script>
+  <script src="../js/mapa/render_tiles.js"></script>
+  <script src="../js/mapa/render_sitios.js"></script>
+  <script src="../js/mapa/render.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+      const Juego = window.Juego;
+
+      function correrPruebas() {
+        const logs = [];
+        let errores = 0;
+        const reg = (ok, msg) => {
+          if (!ok) errores++;
+          logs.push({ ok: ok, msg: msg });
+        };
+
+        const canvas = document.getElementById('juego-canvas');
+        Juego.mapa.cargarMapaActivo('mapa_nordica');
+        Juego.estado.mapaActual = 'mapa_nordica';
+        Juego.estado.jugador = { x: 8, y: 8 };
+        Juego.nucleo.sincronizarPosicionVisualPersonaje(8, 8);
+        Juego.mapa.inicializarRender(canvas);
+        Juego.mapa.alternarDebugRender(true);
+        Juego.mapa.actualizarEscalaCanvas({ ancho: 960, alto: 720 });
+        Juego.mapa.renderizar();
+
+        const mapaNord = Juego.mapa.obtenerMapaPorId('mapa_nordica');
+        const hBase = Juego.mapa.calcularHuellaCapaEstatica(mapaNord);
+        reg(hBase && hBase.terreno && hBase.decoracion, 'Huella inicial generada: terreno=' + hBase.terreno + ', decoracion=' + hBase.decoracion);
+
+        // 1. Ruta de cámara por el mapa
+        const ruta = [[4, 4], [14, 6], [22, 12], [28, 18], [16, 10], [8, 8]];
+        for (let idx = 0; idx < ruta.length; idx++) {
+          const [rx, ry] = ruta[idx];
+          Juego.estado.jugador.x = rx;
+          Juego.estado.jugador.y = ry;
+          Juego.nucleo.sincronizarPosicionVisualPersonaje(rx, ry);
+          Juego.nucleo.ANIM.reloj.tiempo = idx * 0.45;
+          Juego.mapa.renderizar();
+        }
+        const hTrasRuta = Juego.mapa.calcularHuellaCapaEstatica(mapaNord);
+        const rutaOk = hTrasRuta.terreno === hBase.terreno && hTrasRuta.decoracion === hBase.decoracion && hTrasRuta.version === hBase.version;
+        reg(rutaOk, 'Recorrido de cámara (6 posiciones): capa estática idéntica (v' + hTrasRuta.version + ').');
+
+        // 2. Verificar que los píxeles de una decoración estática sobre PASTO no se aplanan ni cambian con la animación
+        const decPasto = (mapaNord.decoraciones || []).find(
+          (d) => !Juego.mapa.esDecoracionAnimada(d.tipo) && Juego.mapa.obtenerTile(d.x, d.y) === Juego.config.TILES.PASTO
+        ) || (mapaNord.decoraciones || []).find((d) => !Juego.mapa.esDecoracionAnimada(d.tipo));
+
+        if (decPasto) {
+          Juego.estado.jugador.x = decPasto.x;
+          Juego.estado.jugador.y = decPasto.y;
+          Juego.nucleo.sincronizarPosicionVisualPersonaje(decPasto.x, decPasto.y);
+          // Mover personaje 2 tiles al lado para no tapar la decoración
+          const ax = Math.max(1, decPasto.x - 2);
+          Juego.estado.jugador.x = ax;
+          Juego.nucleo.sincronizarPosicionVisualPersonaje(ax, decPasto.y);
+
+          const diag0 = Juego.mapa.obtenerDiagnosticoRender();
+          const tomaMuestra = () => {
+            Juego.mapa.renderizar();
+            const d = Juego.mapa.obtenerDiagnosticoRender();
+            const sx = (d.vista.offsetX + (decPasto.x - d.vista.camX) * 16) * d.escala;
+            const sy = (d.vista.offsetY + (decPasto.y - d.vista.camY) * 16) * d.escala;
+            const ctx = canvas.getContext('2d');
+            const pix = ctx.getImageData(sx + 6 * d.escala, sy + 6 * d.escala, 4 * d.escala, 4 * d.escala).data;
+            let sum = 0;
+            for (let i = 0; i < pix.length; i++) sum = (sum * 31 + pix[i]) >>> 0;
+            return sum;
+          };
+          Juego.nucleo.ANIM.reloj.tiempo = 0.0;
+          const m0 = tomaMuestra();
+          let vario = false;
+          for (let f = 1; f <= 12; f++) {
+            Juego.nucleo.ANIM.reloj.tiempo = f * 0.27;
+            if (tomaMuestra() !== m0) vario = true;
+          }
+          reg(!vario, 'Decoración estática sobre pasto (' + decPasto.tipo + ' en ' + decPasto.x + ',' + decPasto.y + ') conserva sus píxeles en 12 fotogramas animados.');
+        }
+
+        // 3. Redimensionar vista a distintos tamaños
+        const tamanos = [{ ancho: 1280, alto: 720 }, { ancho: 800, alto: 600 }, { ancho: 480, alto: 360 }, { ancho: 960, alto: 720 }];
+        let diagRedimOk = true;
+        for (const t of tamanos) {
+          Juego.mapa.actualizarEscalaCanvas(t);
+          Juego.mapa.renderizar();
+          const dr = Juego.mapa.obtenerDiagnosticoRender();
+          if (dr.imageSmoothingEnabled !== false || dr.globalAlpha !== 1 || dr.globalCompositeOperation !== 'source-over') {
+            diagRedimOk = false;
+          }
+        }
+        const hTrasRedim = Juego.mapa.calcularHuellaCapaEstatica(mapaNord);
+        reg(diagRedimOk && hTrasRedim.decoracion === hBase.decoracion, 'Redimensionado (1280x720, 800x600, 480x360): contexto nítido y capa estática intacta.');
+
+        // 4. Cambio de mapa a subzona menor que la vista y retorno
+        Juego.estado.mapaActual = 'subzona_cueva_nordica';
+        Juego.mapa.cargarMapaActivo('subzona_cueva_nordica');
+        Juego.estado.jugador = { x: 8, y: 10 };
+        Juego.nucleo.sincronizarPosicionVisualPersonaje(8, 10);
+        Juego.mapa.renderizar();
+        const diagSub = Juego.mapa.obtenerDiagnosticoRender();
+        const centrada = diagSub.vista.offsetX > 0 && diagSub.vista.offsetY > 0;
+        reg(centrada, 'Subzona menor que la vista centrada con fondo temático (offset ' + diagSub.vista.offsetX + ',' + diagSub.vista.offsetY + ').');
+
+        Juego.estado.mapaActual = 'mapa_nordica';
+        Juego.mapa.cargarMapaActivo('mapa_nordica');
+        Juego.estado.jugador = { x: 8, y: 8 };
+        Juego.nucleo.sincronizarPosicionVisualPersonaje(8, 8);
+        Juego.mapa.renderizar();
+        const hRetorno = Juego.mapa.calcularHuellaCapaEstatica(mapaNord);
+        reg(hRetorno.terreno === hBase.terreno && hRetorno.decoracion === hBase.decoracion, 'Retorno desde subzona: huella de mapa_nordica restaurada exactamente.');
+
+        // 5. Simular apertura/cierre de menú y alternar reducir efectos
+        Juego.estado.reducirEfectos = true;
+        Juego.mapa.renderizar();
+        const hRedOn = Juego.mapa.calcularHuellaCapaEstatica(mapaNord);
+        Juego.estado.reducirEfectos = false;
+        Juego.mapa.renderizar();
+        const hRedOff = Juego.mapa.calcularHuellaCapaEstatica(mapaNord);
+        reg(
+          hRedOn.decoracion === hBase.decoracion && hRedOff.decoracion === hBase.decoracion,
+          'Alternar "Reducir efectos" ON/OFF: capa de decoración estática inalterada (' + hRedOn.decoracion + ').'
+        );
+
+        const resEl = document.getElementById('pr-resumen');
+        if (errores === 0) {
+          resEl.textContent = 'PRUEBA DE RENDER OK (0 errores · huella estática preservada)';
+          resEl.className = 'pr-banner';
+        } else {
+          resEl.textContent = 'PRUEBA DE RENDER CON ERRORES (' + errores + ')';
+          resEl.className = 'pr-banner fallo';
+        }
+
+        const det = document.getElementById('pr-detalle');
+        det.replaceChildren();
+        for (const l of logs) {
+          const d = document.createElement('div');
+          d.className = l.ok ? 'pr-ok' : 'pr-err';
+          d.textContent = (l.ok ? '✔ ' : '✘ ') + l.msg;
+          det.appendChild(d);
+        }
+      }
+
+      document.getElementById('btn-reejecutar').addEventListener('click', correrPruebas);
+      correrPruebas();
+    })();
+  </script>
+</body>
+
+</html>

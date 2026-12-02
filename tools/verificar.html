@@ -7,6 +7,8 @@
   <title>MitoCartas - Verificación de Mundo, Sitios, Puzzles y NPCs</title>
   <link rel="stylesheet" href="../css/estilos.css">
   <link rel="stylesheet" href="../css/exploracion.css">
+  <link rel="stylesheet" href="../css/pixel-ui.css">
+  <link rel="stylesheet" href="../css/mazo.css">
   <style>
     body { display: block; padding: 20px; }
     .verif-wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
@@ -26,6 +28,7 @@
   </main>
 
   <script src="../js/config.js"></script>
+  <script src="../js/nucleo/semilla.js"></script>
   <script src="../js/datos/sprites.js"></script>
   <script src="../js/datos/sprites_culturas.js"></script>
   <script src="../js/datos/sprites_china.js"></script>
@@ -53,6 +56,9 @@
   <script src="../js/datos/integracion_html.js"></script>
   <script src="../js/datos/vestuario_esqueleto.js"></script>
   <script src="../js/datos/vestuario_detalle.js"></script>
+  <script src="../js/datos/pasivas.js"></script>
+  <script src="../js/datos/personajes-base.js"></script>
+  <script src="../js/datos/cuerpos-base.js"></script>
   <script src="../js/datos/decoracion/constructor_decoracion.js"></script>
   <script src="../js/datos/decoracion/nordica.js"></script>
   <script src="../js/datos/decoracion/mexica.js"></script>
@@ -82,8 +88,96 @@
   <script src="../js/datos/consejos.js"></script>
   <script src="../js/datos/reliquias.js"></script>
   <script src="../js/datos/economia.js"></script>
+  <script src="../js/datos/hallazgos/constructor_hallazgos.js"></script>
+  <script src="../js/datos/hallazgos/hub.js"></script>
+  <script src="../js/datos/hallazgos/nordica.js"></script>
+  <script src="../js/datos/hallazgos/mexica.js"></script>
+  <script src="../js/datos/hallazgos/griega.js"></script>
+  <script src="../js/datos/hallazgos/japonesa.js"></script>
+  <script src="../js/datos/hallazgos/yoruba.js"></script>
+  <script src="../js/datos/hallazgos/egipcia.js"></script>
+  <script src="../js/datos/hallazgos/china.js"></script>
+  <script src="../js/datos/hallazgos/hindu.js"></script>
+  <script src="../js/datos/hallazgos/coreana.js"></script>
+  <script src="../js/datos/hallazgos/celta.js"></script>
+  <script src="../js/datos/hallazgos/inca.js"></script>
+  <script src="../js/datos/puzles/pieles.js"></script>
+  <script src="../js/datos/puzles/lexico/neutral.js"></script>
+  <script src="../js/datos/puzles/lexico/nordica.js"></script>
+  <script src="../js/datos/puzles/lexico/mexica.js"></script>
+  <script src="../js/datos/puzles/lexico/griega.js"></script>
+  <script src="../js/datos/puzles/lexico/japonesa.js"></script>
+  <script src="../js/datos/puzles/lexico/yoruba.js"></script>
+  <script src="../js/datos/puzles/lexico/egipcia.js"></script>
+  <script src="../js/datos/puzles/lexico/china.js"></script>
+  <script src="../js/datos/puzles/lexico/hindu.js"></script>
+  <script src="../js/datos/puzles/lexico/coreana.js"></script>
+  <script src="../js/datos/puzles/lexico/celta.js"></script>
+  <script src="../js/datos/puzles/lexico/inca.js"></script>
+  <script src="../js/datos/puzles/matriz_cultural.js"></script>
+  <script src="../js/puzles/registro.js"></script>
+  <script src="../js/puzles/plantillas_base.js"></script>
+  <script src="../js/puzles/plantillas_logica.js"></script>
+  <script src="../js/puzles/plantillas_mundo.js"></script>
+  <script src="../js/mapa/reparto.js"></script>
+  <script src="../js/mapa/mundo_semilla.js"></script>
   <script src="verificar-combate.js"></script>
   <script src="verificar-mapas.js"></script>
+  <script src="verificar-reparto.js"></script>
+  <script src="verificar-puzles.js"></script>
+  <script src="../js/nucleo/estado.js"></script>
+  <script src="../js/nucleo/guardado.js"></script>
+  <script src="../js/nucleo/pasivas.js"></script>
+  <script src="../js/nucleo/escritura-ancestral.js"></script>
+  <script src="../js/nucleo/animacion.js"></script>
+  <script src="../js/nucleo/input.js"></script>
+  <script src="../js/mapa/exploracion.js"></script>
+  <script src="../js/mapa/personaje.js"></script>
+  <script src="../js/mapa/sitios.js"></script>
+  <script src="../js/puzles/panel.js"></script>
+  <script src="../js/mapa/puzzles.js"></script>
+  <script src="../js/mapa/npcs.js"></script>
+  <script src="../js/nucleo/economia.js"></script>
+  <script src="../js/mapa/render_tiles.js"></script>
+  <script src="../js/mapa/render_sitios.js"></script>
+  <script src="../js/mapa/atmosfera.js"></script>
+  <script src="../js/mapa/render.js"></script>
+  <script src="../js/duelo/reglas.js"></script>
+  <script src="../js/duelo/efectos.js"></script>
+  <script src="../js/duelo/jefes.js"></script>
+  <script src="../js/duelo/animaciones.js"></script>
+  <script src="../js/duelo/interfaz_cartas.js"></script>
+  <script src="../js/ui/carta_fondos.js"></script>
+  <script src="../js/ui/carta_render.js"></script>
+  <script src="../js/ui/iconos.js"></script>
+  <script src="../js/ui/recompensas.js"></script>
+  <script src="../js/ui/notificaciones.js"></script>
+  <script src="../js/ui/inventario.js"></script>
+  <script src="../js/ui/coleccion.js"></script>
+  <script src="../js/ui/diario.js"></script>
+  <script src="../js/ui/bestiario.js"></script>
+  <script src="../js/ui/estratega.js"></script>
+  <script src="../js/ui/reliquias.js"></script>
+  <script src="../js/ui/mejoras.js"></script>
+  <script src="../js/ui/tienda.js"></script>
+  <script src="../js/ui/vestuario.js"></script>
+  <script src="../js/ui/menus.js"></script>
+  <script src="../js/ui/secciones.js"></script>
+  <script src="../js/ui/componentes/selector-cartas-puzzle.js"></script>
+  <script src="../js/ui/componente_semilla.js"></script>
+  <script src="../js/ui/hud.js"></script>
+  <script src="../js/ui/secciones_registro.js"></script>
+  <script src="../js/ui/personaje_seleccion.js"></script>
+  <script src="../js/ui/personaje.js"></script>
+  <script src="../js/ui/mazo.js"></script>
+  <script src="verificar-ui.js"></script>
+  <script src="verificar-pasivas.js"></script>
+  <script src="verificar-semillas.js"></script>
+  <script src="verificar-estetica.js"></script>
+  <script src="verificar-diario.js"></script>
+  <script src="verificar-recompensas.js"></script>
+  <script src="verificar-selector-puzzle.js"></script>
+  <script src="verificar-mazo.js"></script>
   <script>
     (function () {
       'use strict';
@@ -454,6 +548,39 @@
           visitedTiles: visitedTiles,
           cartasAlcanzables: cartasAlcanzables
         });
+      }
+      if (typeof window.Juego.verificarReparto === 'function') {
+        window.Juego.verificarReparto(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarPuzles === 'function') {
+        window.Juego.verificarPuzles(secciones, regOk, regErr, {
+          visitedTiles: visitedTiles,
+          cartasAlcanzables: cartasAlcanzables
+        });
+      }
+      if (typeof window.Juego.verificarUI === 'function') {
+        window.Juego.verificarUI(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarPasivas === 'function') {
+        window.Juego.verificarPasivas(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarSemillas === 'function') {
+        window.Juego.verificarSemillas(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarEstetica === 'function') {
+        window.Juego.verificarEstetica(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarDiario === 'function') {
+        window.Juego.verificarDiario(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarRecompensas === 'function') {
+        window.Juego.verificarRecompensas(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarSelectorPuzzle === 'function') {
+        window.Juego.verificarSelectorPuzzle(secciones, regOk, regErr);
+      }
+      if (typeof window.Juego.verificarMazo === 'function') {
+        window.Juego.verificarMazo(secciones, regOk, regErr);
       }
 
       const resEl = document.getElementById('verif-resumen');

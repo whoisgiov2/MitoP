@@ -18,12 +18,14 @@
     ctx.imageSmoothingEnabled = false;
 
     const filas = sprite.matriz.length;
+    const umbralPierna1 = Math.floor(filas * 0.75);
+    const umbralPierna2 = Math.floor(filas * 0.875);
     for (let fila = 0; fila < filas; fila++) {
       const linea = sprite.matriz[fila];
       const len = linea.length;
       const dyPierna =
-        offsetPiernas !== 0 && fila >= 12
-          ? fila < 14
+        offsetPiernas !== 0 && fila >= umbralPierna1
+          ? fila < umbralPierna2
             ? offsetPiernas
             : -offsetPiernas
           : 0;
@@ -46,8 +48,32 @@
 
   const _pjOptsScratch = { voltearX: false, offsetPiernas: 0 };
 
+  function obtenerOrientacionDireccion(dir) {
+    if (!dir) return 'frente';
+    if (dir.dy < 0) return 'espalda';
+    if (dir.dx !== 0) return 'perfil';
+    return 'frente';
+  }
+
+  function obtenerDetalleVestuarioSeguro(id) {
+    if (!id) return null;
+    if (Juego.mapa && typeof Juego.mapa.obtenerDetalleItemVestuario === 'function') {
+      return Juego.mapa.obtenerDetalleItemVestuario(id);
+    }
+    return Juego.datos && Juego.datos.VESTUARIO_DETALLE ? Juego.datos.VESTUARIO_DETALLE[id] : null;
+  }
+
+  function obtenerSpriteItemPorId(id) {
+    if (!id) return null;
+    if (Juego.mapa && typeof Juego.mapa.obtenerItemPorId === 'function') {
+      const it = Juego.mapa.obtenerItemPorId(id);
+      if (it && it.sprite) return it.sprite;
+    }
+    return Juego.datos && Juego.datos.sprites ? Juego.datos.sprites[id] : null;
+  }
+
   function dibujarPersonaje(ctx, x, y, escala = 1, opciones) {
-    if (Juego.mapa.equipoSpritesCache.length === 0) {
+    if (Juego.mapa.equipoSpritesCache.length === 0 && typeof Juego.mapa.actualizarCacheSpritesEquipo === 'function') {
       Juego.mapa.actualizarCacheSpritesEquipo();
     }
     const opts = opciones || _pjOptsScratch;
@@ -55,30 +81,123 @@
       opts.voltearX = false;
       opts.offsetPiernas = 0;
     }
-    for (let i = 0; i < Juego.mapa.equipoSpritesCache.length; i++) {
-      dibujarSprite(ctx, Juego.mapa.equipoSpritesCache[i], x, y, escala, opts);
+    const eqState = (Juego.estado && Juego.estado.equipo) || {};
+    const eqOv = (opts && opts.equipoOverride) || {};
+    const equipo = { ...eqState, ...eqOv };
+
+    const cuerpoId = (opts && opts.cuerpoId) || (Juego.estado && Juego.estado.cuerpo) || 'generico';
+    const eqCuerpo = equipo.cuerpo;
+    const cuerpoObj =
+      Juego.datos && typeof Juego.datos.obtenerCuerpoBase === 'function'
+        ? Juego.datos.obtenerCuerpoBase(cuerpoId)
+        : null;
+    const ori =
+      (opts && opts.orientacion) ||
+      obtenerOrientacionDireccion(Juego.estado && Juego.estado.direccion);
+    const usarBase =
+      (!eqCuerpo || eqCuerpo === 'default_cuerpo') &&
+      cuerpoObj &&
+      cuerpoObj.vistas16 &&
+      cuerpoObj.vistas16[ori];
+
+    if (!usarBase) {
+      for (let i = 0; i < Juego.mapa.equipoSpritesCache.length; i++) {
+        dibujarSprite(ctx, Juego.mapa.equipoSpritesCache[i], x, y, escala, opts);
+      }
+      return;
+    }
+
+    const factor = Math.max(1, Math.floor(escala));
+    const esGenerico = !cuerpoObj || cuerpoObj.id === 'generico';
+    const detCabeza = obtenerDetalleVestuarioSeguro(equipo.cabeza);
+    const ocultas = new Set(detCabeza && detCabeza.reglas && Array.isArray(detCabeza.reglas.oculta) ? detCabeza.reglas.oculta : []);
+    for (const cat of Juego.config.CATEGORIAS_VESTUARIO || []) {
+      if (cat === 'cabeza') continue;
+      const d = obtenerDetalleVestuarioSeguro(equipo[cat]);
+      if (d && d.reglas && Array.isArray(d.reglas.oculta)) {
+        for (const o of d.reglas.oculta) ocultas.add(o);
+      }
+    }
+
+    const orden =
+      (Juego.datos.ESQUELETO_PERSONAJE &&
+        Juego.datos.ESQUELETO_PERSONAJE.ordenCapasPorOrientacion &&
+        Juego.datos.ESQUELETO_PERSONAJE.ordenCapasPorOrientacion[ori]) ||
+      ['capa', 'cuerpo', 'pelo', 'torso', 'cabeza', 'accesorio', 'arma'];
+
+    const off16 = (cat) =>
+      Juego.datos && typeof Juego.datos.obtenerOffsetAncla16 === 'function'
+        ? Juego.datos.obtenerOffsetAncla16(cuerpoId, ori, cat)
+        : { dx: 0, dy: 0 };
+
+    const hairSway = cuerpoObj && cuerpoObj.peloSway && opts.offsetPiernas ? (opts.offsetPiernas > 0 ? 1 : 0) : 0;
+
+    for (let i = 0; i < orden.length; i++) {
+      const capa = orden[i];
+      if (capa === 'cuerpo') {
+        dibujarSprite(ctx, cuerpoObj.vistas16[ori], x, y, escala, opts);
+        continue;
+      }
+      if (capa === 'pelo') {
+        if (ocultas.has('pelo')) continue;
+        const tieneSombreroReal = equipo.cabeza && equipo.cabeza !== 'default_cabeza';
+        const spPelo =
+          (tieneSombreroReal && cuerpoObj.pelo16Adaptado && cuerpoObj.pelo16Adaptado[ori]) ||
+          (cuerpoObj.pelo16 && cuerpoObj.pelo16[ori]);
+        if (spPelo) {
+          dibujarSprite(ctx, spPelo, x + (opts.voltearX ? -hairSway : hairSway) * factor, y, escala, opts);
+        }
+        continue;
+      }
+
+      const itemId = equipo[capa] || 'default_' + capa;
+      const esDefault = itemId === 'default_' + capa;
+      const tieneOverride = Boolean(eqOv && Object.prototype.hasOwnProperty.call(eqOv, capa));
+
+      if (capa === 'torso') {
+        if (ori === 'espalda' && ocultas.has('torso_trasero')) continue;
+        if (esDefault && !tieneOverride && cuerpoObj.ropaBase16 && cuerpoObj.ropaBase16[ori]) {
+          dibujarSprite(ctx, cuerpoObj.ropaBase16[ori], x, y, escala, opts);
+          continue;
+        }
+      } else if (esDefault && !esGenerico && !tieneOverride) {
+        // En personajes base con identidad propia, las ranuras sin cosmético dejan visible su silueta, peinado y ropa de oficio
+        continue;
+      }
+
+      const sp = obtenerSpriteItemPorId(itemId);
+      if (sp) {
+        const off = off16(capa);
+        dibujarSprite(ctx, sp, x + off.dx * factor, y + off.dy * factor, escala, opts);
+      }
     }
   }
 
-  // Render en alta resolución (48x64) para el Vestuario y herramienta de QA
+  // Render en alta resolución (48x64) para el Vestuario, Selector y herramienta de QA
   function dibujarPersonajeDetalle(ctx, x, y, escala = 6, opciones = {}) {
     if (!ctx || !Juego.datos.ESQUELETO_PERSONAJE) return;
     const esq = Juego.datos.ESQUELETO_PERSONAJE;
     const orientacion = esq.orientaciones.includes(opciones.orientacion)
       ? opciones.orientacion
       : 'frente';
+    const eqOv = opciones.equipoOverride || {};
     const equipoBase = {
       ...(Juego.estado && Juego.estado.equipo ? Juego.estado.equipo : {}),
-      ...(opciones.equipoOverride || {})
+      ...eqOv
     };
+    const cuerpoId =
+      opciones.cuerpoId || (Juego.estado && Juego.estado.cuerpo) || 'generico';
+    const cuerpoObj =
+      Juego.datos && typeof Juego.datos.obtenerCuerpoBase === 'function'
+        ? Juego.datos.obtenerCuerpoBase(cuerpoId)
+        : null;
+    const esGenerico = !cuerpoObj || cuerpoObj.id === 'generico';
 
     const detallesPorCat = {};
     const ocultas = new Set();
     for (const cat of Juego.config.CATEGORIAS_VESTUARIO) {
       const id = equipoBase[cat] || 'default_' + cat;
-      const det = Juego.mapa.obtenerDetalleItemVestuario
-        ? Juego.mapa.obtenerDetalleItemVestuario(id)
-        : Juego.datos.VESTUARIO_DETALLE && Juego.datos.VESTUARIO_DETALLE[id];
+      const det = obtenerDetalleVestuarioSeguro(id);
       detallesPorCat[cat] = det;
       if (det && det.reglas && Array.isArray(det.reglas.oculta)) {
         for (const o of det.reglas.oculta) ocultas.add(o);
@@ -89,6 +208,18 @@
     const reducido = Boolean(opciones.reducido);
     const tiempo = opciones.tiempo || 0;
     const bob = reducido ? 0 : Math.round(Math.sin(tiempo * 3.1));
+    const offsetPiernas =
+      Boolean(opciones.caminar) && !reducido ? (Math.sin(tiempo * 8.5) >= 0 ? -1 : 1) : 0;
+
+    const obtenerOff = (categoria, itemId) => {
+      if (
+        Juego.datos &&
+        typeof Juego.datos.obtenerOffsetAnclaCuerpo === 'function'
+      ) {
+        return Juego.datos.obtenerOffsetAnclaCuerpo(cuerpoId, orientacion, categoria, itemId);
+      }
+      return { dx: 0, dy: 0 };
+    };
 
     const orden =
       (esq.ordenCapasPorOrientacion && esq.ordenCapasPorOrientacion[orientacion]) ||
@@ -97,19 +228,63 @@
     for (const capa of orden) {
       if (capa === 'pelo') {
         if (ocultas.has('pelo')) continue;
-        const spPelo = esq.basePelo && esq.basePelo[orientacion];
-        if (spPelo) dibujarSprite(ctx, spPelo, x, y + bob * factor, factor);
+        const tieneSombreroReal = equipoBase.cabeza && equipoBase.cabeza !== 'default_cabeza';
+        const spPelo =
+          (tieneSombreroReal && cuerpoObj && cuerpoObj.pelo48Adaptado && cuerpoObj.pelo48Adaptado[orientacion]) ||
+          (cuerpoObj && cuerpoObj.pelo48 && cuerpoObj.pelo48[orientacion]) ||
+          (esq.basePelo && esq.basePelo[orientacion]);
+        const swayPx =
+          cuerpoObj && cuerpoObj.peloSway && offsetPiernas !== 0
+            ? (orientacion === 'perfil' ? -1 : offsetPiernas)
+            : 0;
+        if (spPelo) dibujarSprite(ctx, spPelo, x + swayPx * factor, y + bob * factor, factor);
         continue;
       }
 
       if (capa === 'torso' && orientacion === 'espalda' && ocultas.has('torso_trasero')) {
-        // La capa larga cubre parcialmente el torso trasero
+        continue;
+      }
+
+      const dy = capa === 'capa' ? Math.max(0, bob) * factor : bob * factor;
+
+      if (
+        capa === 'cuerpo' &&
+        (!equipoBase.cuerpo || equipoBase.cuerpo === 'default_cuerpo') &&
+        cuerpoObj &&
+        cuerpoObj.vistas48 &&
+        cuerpoObj.vistas48[orientacion]
+      ) {
+        dibujarSprite(ctx, cuerpoObj.vistas48[orientacion], x, y + dy, factor, {
+          offsetPiernas: offsetPiernas
+        });
+        continue;
+      }
+
+      const idCapa = equipoBase[capa] || 'default_' + capa;
+      const esDefaultCapa = idCapa === 'default_' + capa;
+      const tieneOvCapa = Boolean(Object.prototype.hasOwnProperty.call(eqOv, capa));
+
+      // Si no hay cosmético real en torso, usar la ropa base del oficio del personaje
+      if (
+        capa === 'torso' &&
+        esDefaultCapa &&
+        !tieneOvCapa &&
+        cuerpoObj &&
+        cuerpoObj.ropaBase48 &&
+        cuerpoObj.ropaBase48[orientacion]
+      ) {
+        dibujarSprite(ctx, cuerpoObj.ropaBase48[orientacion], x, y + dy, factor);
+        continue;
+      }
+
+      // Para las demás ranuras sin cosmético equipado, dejar visible el diseño propio del personaje base
+      if (capa !== 'cuerpo' && capa !== 'torso' && esDefaultCapa && !esGenerico && !tieneOvCapa) {
         continue;
       }
 
       const det = detallesPorCat[capa];
       const spDetalle = det && det.vistas && det.vistas[orientacion];
-      const dy = capa === 'capa' ? Math.max(0, bob) * factor : bob * factor;
+      const off = obtenerOff(capa, equipoBase[capa]);
 
       if (spDetalle) {
         if (
@@ -119,14 +294,22 @@
         ) {
           continue;
         }
-        dibujarSprite(ctx, spDetalle, x, y + dy, factor);
+        dibujarSprite(
+          ctx,
+          spDetalle,
+          x + off.dx * factor,
+          y + dy + off.dy * factor,
+          factor,
+          capa === 'cuerpo' ? { offsetPiernas: offsetPiernas } : undefined
+        );
       } else if (capa === 'cuerpo' && esq.baseCuerpo && esq.baseCuerpo[orientacion]) {
-        dibujarSprite(ctx, esq.baseCuerpo[orientacion], x, y + dy, factor);
+        dibujarSprite(ctx, esq.baseCuerpo[orientacion], x, y + dy, factor, {
+          offsetPiernas: offsetPiernas
+        });
       } else {
-        // Respaldo ampliado si faltara arte de detalle
         const it = Juego.mapa.obtenerItemPorId ? Juego.mapa.obtenerItemPorId(equipoBase[capa]) : null;
         if (it && it.sprite) {
-          dibujarSprite(ctx, it.sprite, x, y + dy, factor * 3);
+          dibujarSprite(ctx, it.sprite, x + off.dx * factor, y + dy + off.dy * factor, factor * 3);
         }
       }
     }
@@ -147,17 +330,21 @@
         ctx.lineTo(x + esq.ancho * factor, y + gy * factor);
         ctx.stroke();
       }
+      const offCab = obtenerOff('cabeza', equipoBase.cabeza);
       const rostro = esq.zonasProtegidas && esq.zonasProtegidas.rostro && esq.zonasProtegidas.rostro[orientacion];
       if (rostro) {
         ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
         ctx.strokeRect(
-          x + rostro.x * factor,
-          y + rostro.y * factor,
+          x + (rostro.x + offCab.dx) * factor,
+          y + (rostro.y + offCab.dy) * factor,
           rostro.w * factor,
           rostro.h * factor
         );
       }
-      const anclas = (esq.anclas && esq.anclas[orientacion]) || {};
+      const anclas =
+        (cuerpoObj && cuerpoObj.anclas && cuerpoObj.anclas[orientacion]) ||
+        (esq.anclas && esq.anclas[orientacion]) ||
+        {};
       ctx.fillStyle = '#facc15';
       for (const p of Object.values(anclas)) {
         ctx.fillRect(x + p.x * factor - 2, y + p.y * factor - 2, 4, 4);
@@ -208,7 +395,16 @@
   }
 
   const cacheDecoracionCanvas = new Map();
-  let cacheEstaticoMapa = { mapaId: null, canvas: null };
+  let versionCacheIncremental = 0;
+  let cacheEstaticoMapa = {
+    mapaId: null,
+    version: 0,
+    anchoPx: 0,
+    altoPx: 0,
+    totalDecoracionesEstaticas: 0,
+    canvasTerreno: null,
+    canvasDecoracion: null
+  };
 
   function esDecoracionAnimada(tipo) {
     return (
@@ -252,82 +448,215 @@
 
   function invalidarCacheEstaticoMapa() {
     cacheEstaticoMapa.mapaId = null;
-    cacheEstaticoMapa.canvas = null;
+    cacheEstaticoMapa.canvasTerreno = null;
+    cacheEstaticoMapa.canvasDecoracion = null;
+    cacheEstaticoMapa.anchoPx = 0;
+    cacheEstaticoMapa.altoPx = 0;
+    cacheEstaticoMapa.totalDecoracionesEstaticas = 0;
   }
 
   function construirCacheEstaticoMapa(mapa) {
     if (!mapa || typeof document === 'undefined') return null;
-    if (cacheEstaticoMapa.mapaId === mapa.id && cacheEstaticoMapa.canvas) {
-      return cacheEstaticoMapa.canvas;
-    }
     const ts = Juego.config.TILE_SIZE;
-    const cv = document.createElement('canvas');
-    cv.width = mapa.ancho * ts;
-    cv.height = mapa.alto * ts;
-    const sctx = cv.getContext('2d');
-    if (!sctx) return null;
-    sctx.imageSmoothingEnabled = false;
+    const anchoEsperado = mapa.ancho * ts;
+    const altoEsperado = mapa.alto * ts;
+    if (
+      cacheEstaticoMapa.mapaId === mapa.id &&
+      cacheEstaticoMapa.canvasTerreno &&
+      cacheEstaticoMapa.canvasDecoracion &&
+      cacheEstaticoMapa.anchoPx === anchoEsperado &&
+      cacheEstaticoMapa.altoPx === altoEsperado
+    ) {
+      return cacheEstaticoMapa;
+    }
+
+    // Capa 1 separada: solo terreno base (suelo, pasto, agua, muros)
+    const cvTerreno = document.createElement('canvas');
+    cvTerreno.width = anchoEsperado;
+    cvTerreno.height = altoEsperado;
+    const tctx = cvTerreno.getContext('2d');
+    if (!tctx) return null;
+    tctx.imageSmoothingEnabled = false;
 
     for (let my = 0; my < mapa.alto; my++) {
       for (let mx = 0; mx < mapa.ancho; mx++) {
         const tipoTile = Juego.mapa.obtenerTile(mx, my);
         const t = tipoTile === null ? Juego.config.TILES.MURO : tipoTile;
-        dibujarTileVivo(sctx, mapa, t, mx, my, mx * ts, my * ts, ts, 0, true);
+        dibujarTileVivo(tctx, mapa, t, mx, my, mx * ts, my * ts, ts, 0, true);
       }
     }
 
+    // Capa 2 separada (transparente): únicamente decoraciones estáticas para no ser tapadas por animaciones del suelo
+    const cvDec = document.createElement('canvas');
+    cvDec.width = anchoEsperado;
+    cvDec.height = altoEsperado;
+    const dctx = cvDec.getContext('2d');
+    if (!dctx) return null;
+    dctx.imageSmoothingEnabled = false;
+
+    let totalEst = 0;
     if (Array.isArray(mapa.decoraciones)) {
       for (let i = 0; i < mapa.decoraciones.length; i++) {
         const dec = mapa.decoraciones[i];
         if (esDecoracionAnimada(dec.tipo)) continue;
-        dibujarDecoracionMapa(sctx, dec, dec.x * ts, dec.y * ts, mapa, 0, true);
+        dibujarDecoracionMapa(dctx, dec, dec.x * ts, dec.y * ts, mapa, 0, true);
+        totalEst++;
       }
     }
 
-    cacheEstaticoMapa = { mapaId: mapa.id, canvas: cv };
-    return cv;
+    versionCacheIncremental += 1;
+    cacheEstaticoMapa = {
+      mapaId: mapa.id,
+      version: versionCacheIncremental,
+      anchoPx: anchoEsperado,
+      altoPx: altoEsperado,
+      totalDecoracionesEstaticas: totalEst,
+      canvasTerreno: cvTerreno,
+      canvasDecoracion: cvDec
+    };
+    return cacheEstaticoMapa;
   }
 
-  function dibujarCapaEstaticaVisible(ctx, mapa, camX, camY) {
-    const cv = construirCacheEstaticoMapa(mapa);
-    if (!cv) return false;
+  function blitearRegionCache(ctx, canvasOrigen, mapa, vista) {
+    if (!ctx || !canvasOrigen || !mapa) return false;
     const ts = Juego.config.TILE_SIZE;
-    const w = Juego.config.ANCHO_LOGICO;
-    const h = Juego.config.ALTO_LOGICO;
-    ctx.drawImage(cv, camX * ts, camY * ts, w, h, 0, 0, w, h);
+    const camX = vista ? vista.camX : 0;
+    const camY = vista ? vista.camY : 0;
+    const cols = vista ? vista.cols : Juego.config.MAPA_COLS;
+    const filas = vista ? vista.filas : Juego.config.MAPA_FILAS;
+    const destXBase = vista ? vista.offsetX || 0 : 0;
+    const destYBase = vista ? vista.offsetY || 0 : 0;
+
+    const sx = Math.max(0, Math.floor(camX * ts));
+    const sy = Math.max(0, Math.floor(camY * ts));
+    const sw = Math.min(canvasOrigen.width - sx, Math.floor(cols * ts));
+    const sh = Math.min(canvasOrigen.height - sy, Math.floor(filas * ts));
+    if (sw <= 0 || sh <= 0) return false;
+
+    ctx.drawImage(canvasOrigen, sx, sy, sw, sh, Math.floor(destXBase), Math.floor(destYBase), sw, sh);
     return true;
   }
 
-  function dibujarAnimacionesTilesVisible(ctx, mapa, camX, camY, ts, tiempo, reducido) {
-    if (reducido) return;
-    for (let vy = 0; vy < Juego.config.MAPA_FILAS; vy++) {
-      const my = camY + vy;
-      for (let vx = 0; vx < Juego.config.MAPA_COLS; vx++) {
-        const mx = camX + vx;
+  function dibujarCapaTerrenoVisible(ctx, mapa, vistaOrCamX, camYOpcional) {
+    const entry = construirCacheEstaticoMapa(mapa);
+    if (!entry || !entry.canvasTerreno) return false;
+    const vista =
+      vistaOrCamX && typeof vistaOrCamX === 'object'
+        ? vistaOrCamX
+        : {
+            camX: vistaOrCamX || 0,
+            camY: camYOpcional || 0,
+            cols: Juego.config.MAPA_COLS,
+            filas: Juego.config.MAPA_FILAS,
+            offsetX: 0,
+            offsetY: 0
+          };
+    return blitearRegionCache(ctx, entry.canvasTerreno, mapa, vista);
+  }
+
+  function dibujarCapaDecoracionEstaticaVisible(ctx, mapa, vista) {
+    const entry = construirCacheEstaticoMapa(mapa);
+    if (!entry || !entry.canvasDecoracion) return false;
+    return blitearRegionCache(ctx, entry.canvasDecoracion, mapa, vista);
+  }
+
+  function dibujarCapaEstaticaVisible(ctx, mapa, camX, camY) {
+    const vista = {
+      camX: camX || 0,
+      camY: camY || 0,
+      cols: Juego.config.MAPA_COLS,
+      filas: Juego.config.MAPA_FILAS,
+      offsetX: 0,
+      offsetY: 0
+    };
+    const okT = dibujarCapaTerrenoVisible(ctx, mapa, vista);
+    const okD = dibujarCapaDecoracionEstaticaVisible(ctx, mapa, vista);
+    return okT && okD;
+  }
+
+  function obtenerInfoCacheEstatico() {
+    return {
+      mapaId: cacheEstaticoMapa.mapaId,
+      version: cacheEstaticoMapa.version,
+      anchoPx: cacheEstaticoMapa.anchoPx,
+      altoPx: cacheEstaticoMapa.altoPx,
+      totalDecoracionesEstaticas: cacheEstaticoMapa.totalDecoracionesEstaticas,
+      listo: Boolean(cacheEstaticoMapa.canvasTerreno && cacheEstaticoMapa.canvasDecoracion)
+    };
+  }
+
+  function calcularHuellaCanvas(cv) {
+    if (!cv) return '0:0x0';
+    const ctx = cv.getContext('2d');
+    if (!ctx) return '0:' + cv.width + 'x' + cv.height;
+    try {
+      const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      let h = 2166136261 >>> 0;
+      const paso = Math.max(4, Math.floor(data.length / 4096) * 4);
+      for (let i = 0; i < data.length; i += paso) {
+        h ^= data[i];
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16) + ':' + cv.width + 'x' + cv.height;
+    } catch (_err) {
+      return 'tainted:' + cv.width + 'x' + cv.height;
+    }
+  }
+
+  function calcularHuellaCapaEstatica(mapa) {
+    const entry = construirCacheEstaticoMapa(mapa);
+    if (!entry) return 'null';
+    return {
+      mapaId: entry.mapaId,
+      version: entry.version,
+      terreno: calcularHuellaCanvas(entry.canvasTerreno),
+      decoracion: calcularHuellaCanvas(entry.canvasDecoracion)
+    };
+  }
+
+  function dibujarAnimacionesTilesVisible(ctx, mapa, camXOrVista, camYOrMapa2, tsOpcional, tiempoOpcional, reducidoOpcional) {
+    let vista, tiempo, reducido, ts;
+    if (camXOrVista && typeof camXOrVista === 'object') {
+      vista = camXOrVista;
+      ts = Juego.config.TILE_SIZE;
+      tiempo = camYOrMapa2 || 0;
+      reducido = Boolean(tsOpcional);
+    } else {
+      vista = {
+        camX: camXOrVista || 0,
+        camY: camYOrMapa2 || 0,
+        cols: Juego.config.MAPA_COLS,
+        filas: Juego.config.MAPA_FILAS,
+        offsetX: 0,
+        offsetY: 0
+      };
+      ts = tsOpcional || Juego.config.TILE_SIZE;
+      tiempo = tiempoOpcional || 0;
+      reducido = Boolean(reducidoOpcional);
+    }
+    if (reducido || !mapa) return 0;
+
+    let tilesAnimados = 0;
+    const colsVis = Math.min(vista.cols, mapa.ancho - vista.camX);
+    const filasVis = Math.min(vista.filas, mapa.alto - vista.camY);
+
+    // Se dibuja SIEMPRE antes de canvasDecoracion, usando dibujarTileVivo para conservar variación del terreno
+    for (let vy = 0; vy < filasVis; vy++) {
+      const my = vista.camY + vy;
+      if (my < 0 || my >= mapa.alto) continue;
+      for (let vx = 0; vx < colsVis; vx++) {
+        const mx = vista.camX + vx;
+        if (mx < 0 || mx >= mapa.ancho) continue;
         const tipoTile = Juego.mapa.obtenerTile(mx, my);
-        if (tipoTile === Juego.config.TILES.AGUA) {
-          const px = vx * ts;
-          const py = vy * ts;
-          const desp = Math.floor(tiempo * 5 + my) % 6;
-          ctx.fillStyle = obtenerColorTileMapa(mapa, tipoTile, mx, my);
-          ctx.fillRect(px, py + 2, ts, ts - 2);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-          ctx.fillRect(px + ((2 + desp) % 12), py + 4, 4, 1);
-          ctx.fillRect(px + ((8 + desp) % 11), py + 10, 4, 1);
-        } else if (tipoTile === Juego.config.TILES.PASTO) {
-          const px = vx * ts;
-          const py = vy * ts;
-          const vaiven = Math.round(Math.sin(tiempo * 2.4 + mx * 0.8 + my * 0.5));
-          if (vaiven !== 0) {
-            ctx.fillStyle = obtenerColorTileMapa(mapa, tipoTile, mx, my);
-            ctx.fillRect(px + 2, py + 4, 12, 9);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-            ctx.fillRect(px + 3 + vaiven, py + 4, 1, 2);
-            ctx.fillRect(px + 11 + vaiven, py + 9, 1, 2);
-          }
+        if (tipoTile === Juego.config.TILES.AGUA || tipoTile === Juego.config.TILES.PASTO) {
+          const px = (vista.offsetX || 0) + vx * ts;
+          const py = (vista.offsetY || 0) + vy * ts;
+          dibujarTileVivo(ctx, mapa, tipoTile, mx, my, px, py, ts, tiempo, false);
+          tilesAnimados++;
         }
       }
     }
+    return tilesAnimados;
   }
 
   function dibujarTileVivo(ctx, mapa, tipoTile, mx, my, px, py, tileSize, tiempo, reducido) {
@@ -481,12 +810,16 @@
   }
 
 
-  function renderizarMinimapa(mapa) {
-    const mini = document.getElementById('minimapa-canvas');
+  function renderizarMinimapa(mapa, canvasDestinoOpcional) {
+    const mini = canvasDestinoOpcional || document.getElementById('minimapa-canvas');
     if (!mini || !mapa) return;
     const mctx = mini.getContext('2d');
     if (!mctx) return;
 
+    const usarTilesLive = Juego.mapa.mapaTiles && mapa.id === (Juego.estado && Juego.estado.mapaActual);
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.globalAlpha = 1;
+    mctx.globalCompositeOperation = 'source-over';
     mctx.imageSmoothingEnabled = false;
     mctx.fillStyle = '#0b0d12';
     mctx.fillRect(0, 0, mini.width, mini.height);
@@ -500,8 +833,14 @@
 
     for (let y = 0; y < mapa.alto; y++) {
       for (let x = 0; x < mapa.ancho; x++) {
-        const tipoTile = Juego.mapa.mapaTiles[y] ? Juego.mapa.mapaTiles[y][x] : Juego.config.TILES.MURO;
-        mctx.fillStyle = obtenerColorTileMapa(mapa, tipoTile);
+        let tipoTile = Juego.config.TILES.MURO;
+        if (usarTilesLive && Juego.mapa.mapaTiles[y]) {
+          tipoTile = Juego.mapa.mapaTiles[y][x];
+        } else if (mapa.tiles && mapa.tiles[y]) {
+          const ch = mapa.tiles[y][x];
+          tipoTile = ch in Juego.config.TILE_CHARS ? Juego.config.TILE_CHARS[ch] : Juego.config.TILES.MURO;
+        }
+        mctx.fillStyle = obtenerColorTileMapa(mapa, tipoTile, x, y);
         mctx.fillRect(offsetX + x * escala, offsetY + y * escala, escala, escala);
       }
     }
@@ -546,18 +885,37 @@
 
     for (const mk of Juego.estado.marcadoresMinimapa || []) {
       if (mk.mapa !== mapa.id) continue;
-      mctx.fillStyle = mk.color || '#22d3ee';
-      mctx.fillRect(offsetX + mk.x * escala - 1, offsetY + mk.y * escala - 1, escala + 2, escala + 2);
+      if (mk.tipo === 'radio' && mk.radio > 0) {
+        const cx = offsetX + mk.x * escala + escala / 2;
+        const cy = offsetY + mk.y * escala + escala / 2;
+        const radPx = Math.max(4, mk.radio * escala);
+        mctx.save();
+        mctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+        mctx.strokeStyle = mk.color || '#22d3ee';
+        mctx.lineWidth = 1;
+        mctx.beginPath();
+        mctx.arc(cx, cy, radPx, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.stroke();
+        mctx.restore();
+      } else {
+        mctx.fillStyle = mk.color || '#22d3ee';
+        mctx.fillRect(offsetX + mk.x * escala - 1, offsetY + mk.y * escala - 1, escala + 2, escala + 2);
+      }
     }
 
-    mctx.fillStyle = '#ffffff';
-    mctx.fillRect(
-      offsetX + Juego.estado.jugador.x * escala,
-      offsetY + Juego.estado.jugador.y * escala,
-      escala,
-      escala
-    );
-    Juego.nucleo.ANIM.minimapaSucio = false;
+    if (Juego.estado && Juego.estado.mapaActual === mapa.id) {
+      mctx.fillStyle = '#ffffff';
+      mctx.fillRect(
+        offsetX + Juego.estado.jugador.x * escala,
+        offsetY + Juego.estado.jugador.y * escala,
+        escala,
+        escala
+      );
+    }
+    if (!canvasDestinoOpcional && Juego.nucleo && Juego.nucleo.ANIM) {
+      Juego.nucleo.ANIM.minimapaSucio = false;
+    }
   }
 
 
@@ -570,7 +928,11 @@
     esDecoracionAnimada: esDecoracionAnimada,
     invalidarCacheEstaticoMapa: invalidarCacheEstaticoMapa,
     construirCacheEstaticoMapa: construirCacheEstaticoMapa,
+    dibujarCapaTerrenoVisible: dibujarCapaTerrenoVisible,
+    dibujarCapaDecoracionEstaticaVisible: dibujarCapaDecoracionEstaticaVisible,
     dibujarCapaEstaticaVisible: dibujarCapaEstaticaVisible,
+    obtenerInfoCacheEstatico: obtenerInfoCacheEstatico,
+    calcularHuellaCapaEstatica: calcularHuellaCapaEstatica,
     dibujarAnimacionesTilesVisible: dibujarAnimacionesTilesVisible,
     dibujarTileVivo: dibujarTileVivo,
     dibujarDecoracionMapa: dibujarDecoracionMapa,

@@ -1,0 +1,566 @@
+/* === PANTALLA DE ARMADO DE MAZO ESTILO SELECTOR DE LUCHADORES PIXEL ART === */
+
+#panel-seccion-marco.seccion-mazo-panoramica {
+  width: min(1180px, 96vw);
+  max-height: 92vh;
+}
+
+.mazo-arcade-raiz {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mazo-mobile-tabs {
+  display: none;
+  gap: 6px;
+}
+
+.mazo-arcade-layout {
+  display: grid;
+  grid-template-columns: minmax(255px, 1.05fr) minmax(300px, 1.25fr) minmax(255px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.mazo-col-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mazo-col-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fde047;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+/* --- EXTREMO IZQUIERDO: ELENCO / ROSTER --- */
+.mazo-col-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+
+.mazo-filtros-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mazo-filtros-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mazo-filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  border: 2px solid #334155;
+  cursor: pointer;
+}
+
+.mazo-filtro-chip.activo {
+  border-color: #facc15;
+  color: #fde047;
+  background: rgba(202, 138, 4, 0.18);
+}
+
+.mazo-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 7px;
+  padding: 6px;
+  max-height: 390px;
+  overflow-y: auto;
+  background: rgba(7, 11, 20, 0.85);
+  border: 2px solid #1e293b;
+}
+
+.mazo-roster-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px 3px 3px;
+  gap: 3px;
+  background: rgba(15, 23, 42, 0.95);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 80ms steps(2, end), border-color 80ms linear;
+}
+
+.mazo-roster-item:hover {
+  transform: translateY(-2px);
+}
+
+.mazo-roster-item.equipada {
+  background: rgba(22, 42, 35, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.45);
+}
+
+.mazo-roster-item.enfocada {
+  border-color: #fde047;
+  background: rgba(30, 41, 59, 0.98);
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.38);
+}
+
+.mazo-roster-item:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 1px;
+}
+
+.mazo-roster-canvas {
+  display: block;
+  width: 48px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.mazo-roster-nombre {
+  font-size: 10px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mazo-roster-elem-tag {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: inline-flex;
+  padding: 1px;
+  background: rgba(8, 12, 22, 0.88);
+  border: 1px solid #334155;
+}
+
+.mazo-roster-equip-tag {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 1px 4px;
+  font-size: 9px;
+  font-family: monospace;
+  font-weight: 700;
+  color: #052e16;
+  background: #4ade80;
+  border: 1px solid #bbf7d0;
+}
+
+@keyframes mazo-cursor-pulso {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.03);
+  }
+}
+
+.mazo-cursor-arcade {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  border: 2px solid #fde047;
+  animation: mazo-cursor-pulso 0.85s steps(2, end) infinite;
+}
+
+.mazo-cursor-esquina {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #facc15;
+}
+
+.mazo-cursor-esquina.tl { top: -2px; left: -2px; }
+.mazo-cursor-esquina.tr { top: -2px; right: -2px; }
+.mazo-cursor-esquina.bl { bottom: -2px; left: -2px; }
+.mazo-cursor-esquina.br { bottom: -2px; right: -2px; }
+
+.mazo-roster-ayuda {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* --- ZONA CENTRAL: VITRINA DEL PERSONAJE --- */
+.mazo-col-vitrina {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+  --mazo-elem-color: #facc15;
+}
+
+@keyframes mazo-aura-pulso {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.22), inset 0 0 22px rgba(15, 23, 42, 0.85);
+  }
+  50% {
+    box-shadow: 0 0 26px var(--mazo-elem-color, rgba(250, 204, 21, 0.35)), inset 0 0 18px rgba(15, 23, 42, 0.7);
+  }
+}
+
+.mazo-vitrina-escenario {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 10px 10px;
+  background: radial-gradient(circle at 50% 45%, rgba(30, 41, 59, 0.95), rgba(8, 12, 22, 0.98));
+  border: 2px solid var(--mazo-elem-color, #ecc94b);
+  animation: mazo-aura-pulso 2.4s ease-in-out infinite;
+}
+
+.mazo-vitrina-canvas {
+  display: block;
+  width: 144px;
+  height: 192px;
+  image-rendering: pixelated;
+}
+
+.mazo-vitrina-pedestal {
+  width: 132px;
+  height: 8px;
+  margin-top: 6px;
+  background: linear-gradient(90deg, transparent, var(--mazo-elem-color, #facc15), transparent);
+  opacity: 0.72;
+}
+
+.mazo-vitrina-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mazo-vitrina-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mazo-vitrina-nombre {
+  margin: 0;
+  font-size: 18px;
+  color: #fde047;
+  line-height: 1.15;
+}
+
+.mazo-vitrina-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.mazo-vitrina-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mazo-stat-celda {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 4px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #334155;
+}
+
+.mazo-stat-etiq {
+  font-size: 10px;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.mazo-stat-val {
+  font-size: 14px;
+  font-family: monospace;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.mazo-vitrina-habilidad {
+  padding: 7px 9px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid #334155;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+
+.mazo-vitrina-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mazo-btn-anadir {
+  flex: 1 1 160px;
+  font-weight: 700;
+}
+
+.mazo-motivo-bloqueo {
+  width: 100%;
+  font-size: 11px;
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.mazo-detalle-extendido {
+  padding: 8px 10px;
+  background: rgba(8, 13, 24, 0.92);
+  border: 2px solid #334155;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+/* --- EXTREMO DERECHO: MAZO ACTIVO --- */
+.mazo-col-activo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+
+.mazo-contador-badge {
+  padding: 2px 8px;
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 12px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #475569;
+  color: #f8fafc;
+}
+
+.mazo-estado-legal {
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 2px solid #475569;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.mazo-estado-legal.valido {
+  border-color: #22c55e;
+  color: #86efac;
+  background: rgba(20, 83, 45, 0.28);
+}
+
+.mazo-estado-legal.incompleto {
+  border-color: #eab308;
+  color: #fde047;
+  background: rgba(113, 63, 18, 0.25);
+}
+
+.mazo-dist-elementos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 22px;
+}
+
+.mazo-dist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #334155;
+}
+
+.mazo-ranuras-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.mazo-ranura {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  min-height: 68px;
+  background: rgba(15, 23, 42, 0.9);
+  transition: transform 80ms steps(2, end), border-color 120ms linear;
+}
+
+.mazo-ranura.ocupada {
+  cursor: pointer;
+}
+
+.mazo-ranura.ocupada:hover {
+  border-color: #f87171;
+  transform: translateX(-2px);
+}
+
+.mazo-ranura.vacia {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.mazo-ranura-canvas {
+  display: block;
+  width: 42px;
+  height: 56px;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+}
+
+.mazo-ranura-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mazo-ranura-nombre {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mazo-ranura-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.mazo-ranura-quitar {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
+@keyframes mazo-slot-destello-kf {
+  0% {
+    box-shadow: 0 0 0 2px #fde047, inset 0 0 18px rgba(253, 224, 71, 0.55);
+    border-color: #fde047;
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+.mazo-ranura.mazo-slot-destello {
+  animation: mazo-slot-destello-kf 0.42s steps(3, end);
+}
+
+.mazo-confirmacion-limpiar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(127, 29, 29, 0.25);
+  border: 2px solid #ef4444;
+  font-size: 12px;
+}
+
+.mazo-acciones-rapidas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mazo-btn-duelo {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
+/* --- ELEMENTO VOLADOR EN TRANSICION DE AÑADIDO --- */
+.mazo-carta-volando {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  margin: 0;
+  border: 2px solid #fde047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.6);
+  image-rendering: pixelated;
+  transition: transform 260ms cubic-bezier(0.22, 0.8, 0.28, 1), opacity 260ms linear;
+}
+
+/* --- ADAPTACION MOVIL Y VENTANAS ESTRECHAS --- */
+@media (max-width: 860px) {
+  .mazo-mobile-tabs {
+    display: flex;
+  }
+
+  .mazo-arcade-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .mazo-col-vitrina {
+    order: 1;
+  }
+
+  .mazo-col-roster,
+  .mazo-col-activo {
+    order: 2;
+  }
+
+  .mazo-arcade-layout[data-tab-movil="roster"] .mazo-col-activo {
+    display: none;
+  }
+
+  .mazo-arcade-layout[data-tab-movil="activo"] .mazo-col-roster {
+    display: none;
+  }
+
+  .mazo-vitrina-canvas {
+    width: 114px;
+    height: 152px;
+  }
+}
+
+/* --- RESPETO ESTRICTO DE REDUCIR EFECTOS --- */
+body.reducir-efectos .mazo-cursor-arcade,
+body.reducir-efectos .mazo-vitrina-escenario,
+body.reducir-efectos .mazo-ranura.mazo-slot-destello,
+body.reducir-efectos .mazo-roster-item,
+body.reducir-efectos .mazo-ranura {
+  animation: none !important;
+  transition: none !important;
+}
+
+body.reducir-efectos .mazo-carta-volando {
+  display: none !important;
+}

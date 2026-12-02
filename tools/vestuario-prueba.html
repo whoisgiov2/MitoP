@@ -20,10 +20,13 @@
 <body>
   <header class="qa-header">
     <div>
-      <strong style="color:#fde047;">Prueba de Encaje de Vestuario (48x64)</strong>
-      <div id="qa-resumen" class="tarjeta-meta">Analizando 153 ítems...</div>
+      <strong style="color:#fde047;">Prueba de Encaje de Vestuario (48x64 × Cuerpos base)</strong>
+      <div id="qa-resumen" class="tarjeta-meta">Analizando ítems y cuerpos...</div>
     </div>
-    <label>Categoría base:
+    <label>Cuerpo base:
+      <select id="qa-cuerpo"></select>
+    </label>
+    <label>Categoría:
       <select id="qa-categoria"></select>
     </label>
     <label>Orientación:
@@ -39,7 +42,10 @@
     </label>
   </header>
 
-  <div id="qa-validacion" class="qa-banner">Comprobando reglas de ocultamiento y rostro...</div>
+  <div id="qa-validacion" class="qa-banner">Comprobando reglas de ocultamiento, anclajes y rostro contra todos los cuerpos...</div>
+  <h2 style="font-size:15px;color:#93c5fd;margin:10px 0 8px;">Elenco base (17 cuerpos × silueta, 3 tonos piel, peinado y ropa de oficio)</h2>
+  <section id="qa-elenco" class="qa-grid" style="margin-bottom:16px;"></section>
+  <h2 style="font-size:15px;color:#93c5fd;margin:10px 0 8px;">Matriz de ítems cosméticos sobre el cuerpo seleccionado</h2>
   <section id="qa-grid" class="qa-grid"></section>
 
   <script src="../js/config.js"></script>
@@ -59,6 +65,9 @@
   <script src="../js/datos/integracion_html.js"></script>
   <script src="../js/datos/vestuario_esqueleto.js"></script>
   <script src="../js/datos/vestuario_detalle.js"></script>
+  <script src="../js/datos/pasivas.js"></script>
+  <script src="../js/datos/personajes-base.js"></script>
+  <script src="../js/datos/cuerpos-base.js"></script>
   <script src="../js/nucleo/estado.js"></script>
   <script src="../js/mapa/personaje.js"></script>
   <script src="../js/mapa/render_tiles.js"></script>
@@ -69,9 +78,31 @@
       const esq = Juego.datos.ESQUELETO_PERSONAJE;
       const detalles = Juego.datos.VESTUARIO_DETALLE || {};
       const catalogo = Juego.mapa.obtenerCatalogoItems();
+      const cuerposDict = Juego.datos.CUERPOS_BASE || {};
+      const cuerposLista = Object.values(cuerposDict);
 
-      // Verificación automática de solapamiento facial y cobertura 48x64
+      // Verificación automática de solapamiento facial, límites 48x64 y cobertura 16x16 contra TODOS los cuerpos
       const conflictos = [];
+      for (const cuerpo of cuerposLista) {
+        for (const ori of ['frente', 'perfil', 'espalda']) {
+          if (
+            !cuerpo.vistas16 || !cuerpo.vistas16[ori] ||
+            !cuerpo.pelo16 || !cuerpo.pelo16[ori] ||
+            !cuerpo.pelo16Adaptado || !cuerpo.pelo16Adaptado[ori] ||
+            !cuerpo.ropaBase16 || !cuerpo.ropaBase16[ori] ||
+            !cuerpo.vistas48 || !cuerpo.vistas48[ori] ||
+            !cuerpo.pelo48 || !cuerpo.pelo48[ori] ||
+            !cuerpo.pelo48Adaptado || !cuerpo.pelo48Adaptado[ori] ||
+            !cuerpo.ropaBase48 || !cuerpo.ropaBase48[ori]
+          ) {
+            conflictos.push(cuerpo.id + ': falta vista base/pelo/ropa (' + ori + ')');
+          }
+          if (!cuerpo.anclas || !cuerpo.anclas[ori] || !cuerpo.anclas16 || !cuerpo.anclas16[ori]) {
+            conflictos.push(cuerpo.id + ': falta tabla de anclas (' + ori + ')');
+          }
+        }
+      }
+
       for (const item of catalogo) {
         const det = detalles[item.id];
         if (!det || !det.vistas) {
@@ -79,43 +110,93 @@
           continue;
         }
         const ocultaRostro = det.reglas && Array.isArray(det.reglas.oculta) && det.reglas.oculta.includes('rostro');
-        if (item.categoria === 'cuerpo' || ocultaRostro) continue;
 
-        for (const ori of ['frente', 'perfil']) {
-          const rect = esq.zonasProtegidas && esq.zonasProtegidas.rostro && esq.zonasProtegidas.rostro[ori];
-          const vista = det.vistas[ori];
-          if (!rect || !vista || !Array.isArray(vista.matriz)) continue;
-          let pisaRostro = false;
-          for (let y = rect.y; y < rect.y + rect.h && !pisaRostro; y++) {
-            const fila = vista.matriz[y] || '';
-            for (let x = rect.x; x < rect.x + rect.w; x++) {
-              if (fila[x] && fila[x] !== '.') {
-                pisaRostro = true;
-                break;
+        for (const cuerpo of cuerposLista) {
+          for (const ori of ['frente', 'perfil', 'espalda']) {
+            const vista = det.vistas[ori];
+            if (!vista || !Array.isArray(vista.matriz)) continue;
+            const off =
+              typeof Juego.datos.obtenerOffsetAnclaCuerpo === 'function'
+                ? Juego.datos.obtenerOffsetAnclaCuerpo(cuerpo.id, ori, item.categoria, item.id)
+                : { dx: 0, dy: 0 };
+
+            // Comprobar encaje dentro de 48x64 (sin salirse del lienzo)
+            for (let y = 0; y < vista.matriz.length; y++) {
+              const fila = vista.matriz[y] || '';
+              for (let x = 0; x < fila.length; x++) {
+                if (fila[x] === '.' || fila[x] === ' ') continue;
+                const nx = x + off.dx;
+                const ny = y + off.dy;
+                if (nx < 0 || nx >= 48 || ny < 0 || ny >= 64) {
+                  conflictos.push(item.id + ' @ ' + cuerpo.id + ' (' + ori + '): se sale del lienzo 48x64');
+                  y = 999;
+                  break;
+                }
               }
             }
-          }
-          if (pisaRostro) {
-            conflictos.push(item.id + ' (' + ori + '): invade rostro sin declararlo en reglas.oculta');
+
+            if (item.categoria === 'cuerpo' || ocultaRostro || ori === 'espalda') continue;
+            const offCab =
+              typeof Juego.datos.obtenerOffsetAnclaCuerpo === 'function'
+                ? Juego.datos.obtenerOffsetAnclaCuerpo(cuerpo.id, ori, 'cabeza', item.id)
+                : { dx: 0, dy: 0 };
+            const rect = esq.zonasProtegidas && esq.zonasProtegidas.rostro && esq.zonasProtegidas.rostro[ori];
+            if (!rect) continue;
+
+            let pisaRostro = false;
+            for (let ry = rect.y + offCab.dy; ry < rect.y + offCab.dy + rect.h && !pisaRostro; ry++) {
+              const sy = ry - off.dy;
+              const fila = vista.matriz[sy] || '';
+              for (let rx = rect.x + offCab.dx; rx < rect.x + offCab.dx + rect.w; rx++) {
+                const sx = rx - off.dx;
+                if (fila[sx] && fila[sx] !== '.' && fila[sx] !== ' ') {
+                  pisaRostro = true;
+                  break;
+                }
+              }
+            }
+            if (pisaRostro) {
+              conflictos.push(item.id + ' @ ' + cuerpo.id + ' (' + ori + '): invade rostro sin declararlo en reglas.oculta');
+            }
           }
         }
       }
 
       const banner = document.getElementById('qa-validacion');
       const resumen = document.getElementById('qa-resumen');
-      resumen.textContent = catalogo.length + ' ítems analizados · ' + Object.keys(detalles).length + ' sprites 48x64 disponibles';
+      resumen.textContent =
+        catalogo.length +
+        ' ítems × ' +
+        cuerposLista.length +
+        ' cuerpos = ' +
+        catalogo.length * cuerposLista.length +
+        ' combinaciones verificadas';
       if (conflictos.length === 0) {
         banner.className = 'qa-banner';
-        banner.textContent = 'VESTUARIO OK (0 conflictos de rostro o capas sin declarar en ' + catalogo.length + ' ítems)';
+        banner.textContent =
+          'VESTUARIO OK (0 conflictos de rostro, anclaje o bordes en ' +
+          catalogo.length +
+          ' ítems × ' +
+          cuerposLista.length +
+          ' cuerpos)';
       } else {
         banner.className = 'qa-banner error';
         banner.textContent = 'CONFLICTOS (' + conflictos.length + '): ' + conflictos.slice(0, 5).join(' | ');
       }
 
+      const selCuerpo = document.getElementById('qa-cuerpo');
       const selCat = document.getElementById('qa-categoria');
       const selOri = document.getElementById('qa-orientacion');
       const chkRej = document.getElementById('qa-rejilla');
       const grid = document.getElementById('qa-grid');
+
+      for (const c of cuerposLista) {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        const pj = Juego.datos.obtenerPersonajeBasePorId ? Juego.datos.obtenerPersonajeBasePorId(c.personajeId) : null;
+        opt.textContent = pj ? pj.nombre + ' (' + c.complexion + ')' : c.id;
+        selCuerpo.appendChild(opt);
+      }
 
       for (const cat of Juego.config.CATEGORIAS_VESTUARIO) {
         const opt = document.createElement('option');
@@ -127,6 +208,7 @@
 
       function renderCombinaciones() {
         grid.replaceChildren();
+        const cuerpoId = selCuerpo.value || 'generico';
         const cat = selCat.value;
         const ori = selOri.value;
         const rej = Boolean(chkRej.checked);
@@ -143,6 +225,7 @@
           ctx.fillStyle = '#1a202c';
           ctx.fillRect(0, 0, cv.width, cv.height);
           Juego.mapa.dibujarPersonajeDetalle(ctx, 0, 0, 3, {
+            cuerpoId: cuerpoId,
             orientacion: ori,
             equipoOverride: { [cat]: it.id },
             mostrarRejilla: rej,
@@ -163,9 +246,61 @@
         }
       }
 
+      selCuerpo.addEventListener('change', renderCombinaciones);
       selCat.addEventListener('change', renderCombinaciones);
       selOri.addEventListener('change', renderCombinaciones);
       chkRej.addEventListener('change', renderCombinaciones);
+
+      const gridElenco = document.getElementById('qa-elenco');
+      if (gridElenco) {
+        for (const c of cuerposLista) {
+          const pj = Juego.datos.obtenerPersonajeBasePorId ? Juego.datos.obtenerPersonajeBasePorId(c.personajeId) : null;
+          const card = document.createElement('div');
+          card.className = 'qa-card';
+          const rowCv = document.createElement('div');
+          rowCv.style.display = 'flex';
+          rowCv.style.gap = '6px';
+          rowCv.style.alignItems = 'flex-end';
+
+          const cv48 = document.createElement('canvas');
+          cv48.width = 96;
+          cv48.height = 128;
+          const ctx48 = cv48.getContext('2d');
+          ctx48.imageSmoothingEnabled = false;
+          ctx48.fillStyle = '#1a202c';
+          ctx48.fillRect(0, 0, cv48.width, cv48.height);
+          Juego.mapa.dibujarPersonajeDetalle(ctx48, 0, 0, 2, {
+            cuerpoId: c.id,
+            orientacion: 'frente',
+            reducido: true
+          });
+
+          const cv16 = document.createElement('canvas');
+          cv16.width = 48;
+          cv16.height = 48;
+          const ctx16 = cv16.getContext('2d');
+          ctx16.imageSmoothingEnabled = false;
+          ctx16.fillStyle = '#1a202c';
+          ctx16.fillRect(0, 0, cv16.width, cv16.height);
+          Juego.mapa.dibujarPersonaje(ctx16, 0, 0, 3, {
+            cuerpoId: c.id,
+            orientacion: 'frente'
+          });
+
+          rowCv.appendChild(cv48);
+          rowCv.appendChild(cv16);
+          const tit = document.createElement('strong');
+          tit.textContent = (pj ? pj.nombre : c.id) + ' (' + c.genero + ' · ' + c.oficio + ')';
+          const meta = document.createElement('span');
+          meta.className = 'tarjeta-meta';
+          meta.textContent = c.complexion + ' · ' + c.peinadoBase;
+          card.appendChild(rowCv);
+          card.appendChild(tit);
+          card.appendChild(meta);
+          gridElenco.appendChild(card);
+        }
+      }
+
       renderCombinaciones();
     })();
   </script>

@@ -110,6 +110,11 @@
   }
 
   function iniciarPasoVisualPersonaje(desdeX, desdeY, dx) {
+    const duracionBase = 0.11;
+    ANIM.personaje.pasoDuracion =
+      Juego.pasivas && typeof Juego.pasivas.modificador === 'function'
+        ? Juego.pasivas.modificador('exploracion', 'duracion_paso', duracionBase)
+        : duracionBase;
     ANIM.personaje.desdeX = desdeX;
     ANIM.personaje.desdeY = desdeY;
     ANIM.personaje.pasoTiempo = Juego.nucleo.estaEfectosReducidos() ? 0 : ANIM.personaje.pasoDuracion;
@@ -468,12 +473,14 @@
     }
   }
 
-  function dibujarEfectosMapa(ctx, camX, camY, tileSize) {
+  function dibujarEfectosMapa(ctx, camX, camY, tileSize, vista) {
     if (Juego.nucleo.estaEfectosReducidos()) return;
-    const offX = camX * tileSize;
-    const offY = camY * tileSize;
-    const ancho = Juego.config.ANCHO_LOGICO;
-    const alto = Juego.config.ALTO_LOGICO;
+    const baseOffX = vista ? vista.offsetX || 0 : 0;
+    const baseOffY = vista ? vista.offsetY || 0 : 0;
+    const offX = camX * tileSize - baseOffX;
+    const offY = camY * tileSize - baseOffY;
+    const ancho = vista ? vista.anchoLogico : Juego.config.ANCHO_LOGICO;
+    const alto = vista ? vista.altoLogico : Juego.config.ALTO_LOGICO;
 
     for (let i = 0; i < ANIM.MAX_DESTELLOS; i++) {
       const d = ANIM.destellos[i];
