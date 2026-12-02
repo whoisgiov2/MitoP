@@ -1,0 +1,473 @@
+{
+  "cultura": "Nórdica",
+  "archivoReferencia": "Estadisticas_Dioses_Nordicos_Mexicanos_1_a_10_archivos/sheet003.htm",
+  "cartas": [
+    {
+      "id": "idunn",
+      "nombre": "Iðunn",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 4,
+      "defensa": 4,
+      "vida": 11,
+      "habilidad": {
+        "tipo": "curar",
+        "valor": 3
+      },
+      "costo": 1,
+      "descripcion": "Guardiana de las manzanas doradas que mantienen la juventud de los Æsir.",
+      "fuente": "Edda prosaica (Gylfaginning y Skáldskaparmál); Haustlöng",
+      "nota": "En Skáldskaparmál y Haustlöng se relata su rapto por Þjazi; el motivo de las manzanas aparece en fuentes escáldicas e islandesas medievales.",
+      "itemDesbloqueable": {
+        "id": "item_idunn",
+        "categoria": "torso",
+        "nombre": "Túnica de Manzanas Doradas",
+        "color": "#84cc16",
+        "sprite": {
+          "paleta": {
+            "o": "#365314",
+            "v": "#84cc16",
+            "g": "#facc15",
+            "r": "#ef4444"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "....oovvvvoo....",
+            "....ovvvvvvo....",
+            "....ovgvvgvo....",
+            "....ovvrrvvo....",
+            "....oovvvvoo....",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bragi",
+      "nombre": "Bragi",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 5,
+      "defensa": 4,
+      "vida": 10,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 2
+      },
+      "costo": 1,
+      "descripcion": "Divinidad asociada a la poesía escáldica, la elocuencia y la memoria cantada.",
+      "fuente": "Edda poética (Lokasenna); Edda prosaica (Gylfaginning y Skáldskaparmál)",
+      "nota": "Las fuentes discuten si Bragi surge de la divinización del escaldo histórico Bragi Boddason o como figura mítica independiente.",
+      "itemDesbloqueable": {
+        "id": "item_bragi",
+        "categoria": "arma",
+        "nombre": "Arpa de Runas",
+        "color": "#d97706",
+        "sprite": {
+          "paleta": {
+            "o": "#78350f",
+            "g": "#d97706",
+            "y": "#fde047",
+            "s": "#e2e8f0"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "............ooo.",
+            "...........oggyo",
+            "...........ogsyo",
+            "...........ogsyo",
+            "...........ogsyo",
+            "...........oggyo",
+            "............ooo.",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "skadi",
+      "nombre": "Skaði",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 6,
+      "defensa": 4,
+      "vida": 11,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 2
+      },
+      "costo": 2,
+      "descripcion": "Jötunn vinculada a las montañas nevadas, la caza con arco y los esquíes en Þrymheimr.",
+      "fuente": "Edda poética (Grímnismál, Lokasenna); Edda prosaica (Gylfaginning, Skáldskaparmál)",
+      "nota": "La tradición más extendida narra su matrimonio temporal con Njörðr tras pactar paz con los Æsir por la muerte de Þjazi.",
+      "itemDesbloqueable": {
+        "id": "item_skadi",
+        "categoria": "capa",
+        "nombre": "Capa de Þrymheimr",
+        "color": "#38bdf8",
+        "sprite": {
+          "paleta": {
+            "o": "#0c4a6e",
+            "b": "#38bdf8",
+            "w": "#f8fafc"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "...oooooooooo...",
+            "..owwwwwwwwwwo..",
+            ".obbbbbbbbbbbbo.",
+            ".obbbwbbbbwbbbo.",
+            ".obbbbbbbbbbbbo.",
+            ".obbbbbbbbbbbbo.",
+            "..obbbbbbbbbbo..",
+            "..owwbbbbbbwwo..",
+            "...oooooooooo...",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "njordr",
+      "nombre": "Njörðr",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 5,
+      "defensa": 5,
+      "vida": 12,
+      "habilidad": {
+        "tipo": "escudo",
+        "valor": 2
+      },
+      "costo": 2,
+      "descripcion": "Deidad vanir de Nóatún que calma los vientos, el mar costero y favorece la navegación.",
+      "fuente": "Edda poética (Grímnismál, Vafþrúðnismál); Edda prosaica (Gylfaginning)",
+      "nota": "Padre de Freyr y Freyja; fue entregado como rehén entre Vanir y Æsir tras la guerra primordial.",
+      "itemDesbloqueable": {
+        "id": "item_njordr",
+        "categoria": "cabeza",
+        "nombre": "Diadema de Nóatún",
+        "color": "#0ea5e9",
+        "sprite": {
+          "paleta": {
+            "o": "#0369a1",
+            "a": "#0ea5e9",
+            "w": "#e0f2fe"
+          },
+          "matriz": [
+            "................",
+            ".....oooooo.....",
+            "....oaawwaao....",
+            "....oa....ao....",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "heimdall",
+      "nombre": "Heimdall",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "rara",
+      "nivel": 1,
+      "ataque": 7,
+      "defensa": 6,
+      "vida": 13,
+      "habilidad": {
+        "tipo": "escudo",
+        "valor": 3
+      },
+      "costo": 2,
+      "descripcion": "Vigilante de Bifröst con vista y oído agudos, portador del cuerno Gjallarhorn.",
+      "fuente": "Edda poética (Völuspá, Grímnismál, Rígsþula); Edda prosaica (Gylfaginning)",
+      "nota": "Su nacimiento de nueve madres y su papel en Rígsþula presentan variantes según el poema eddico.",
+      "itemDesbloqueable": {
+        "id": "item_heimdall",
+        "categoria": "cabeza",
+        "nombre": "Yelmo de Bifröst",
+        "color": "#facc15",
+        "sprite": {
+          "paleta": {
+            "o": "#713f12",
+            "g": "#facc15",
+            "w": "#fef9c3",
+            "b": "#38bdf8"
+          },
+          "matriz": [
+            "...oo......oo...",
+            "...ogoooooogo...",
+            "....ogbwwbgo....",
+            "....og....go....",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "freyr",
+      "nombre": "Freyr",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "rara",
+      "nivel": 1,
+      "ataque": 7,
+      "defensa": 5,
+      "vida": 13,
+      "habilidad": {
+        "tipo": "curar",
+        "valor": 3
+      },
+      "costo": 2,
+      "descripcion": "Señor vanir de Álfheimr asociado a la fertilidad, el buen clima y la paz.",
+      "fuente": "Edda poética (Skírnismál, Völuspá); Edda prosaica (Gylfaginning)",
+      "nota": "En Skírnismál entrega su espada para desposar a Gerðr, por lo que combate desarmado contra Surtr en el Ragnarök.",
+      "itemDesbloqueable": {
+        "id": "item_freyr",
+        "categoria": "torso",
+        "nombre": "Cota de Álfheimr",
+        "color": "#22c55e",
+        "sprite": {
+          "paleta": {
+            "o": "#14532d",
+            "v": "#22c55e",
+            "g": "#facc15"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "....oovvvvoo....",
+            "....ovgvvgvo....",
+            "....ovvvvvvo....",
+            "....oggggggo....",
+            "....oovvvvoo....",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "odin",
+      "nombre": "Odín",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "epica",
+      "nivel": 1,
+      "ataque": 9,
+      "defensa": 5,
+      "vida": 15,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 4
+      },
+      "costo": 3,
+      "descripcion": "Figura principal de los Æsir ligada a la sabiduría rúnica, la poesía, la guerra y la lanza Gungnir.",
+      "fuente": "Edda poética (Hávamál, Völuspá, Grímnismál); Edda prosaica (Gylfaginning)",
+      "nota": "Sus atributos varían entre la poesía escáldica temprana, las Eddas islandesas y las crónicas de Saxo Grammaticus; se sigue la versión eddica más extendida.",
+      "itemDesbloqueable": {
+        "id": "item_odin",
+        "categoria": "arma",
+        "nombre": "Lanza Gungnir",
+        "color": "#60a5fa",
+        "sprite": {
+          "paleta": {
+            "o": "#1e3a8a",
+            "b": "#60a5fa",
+            "g": "#facc15",
+            "m": "#78350f"
+          },
+          "matriz": [
+            "................",
+            "............oo..",
+            "...........obbo.",
+            "...........obbo.",
+            "............gg..",
+            "............og..",
+            "............gm..",
+            "............gm..",
+            "............om..",
+            "............om..",
+            "............om..",
+            "............om..",
+            "............om..",
+            "............og..",
+            "............oo..",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "surtr",
+      "nombre": "Surtr",
+      "cultura": "Nórdica",
+      "origen": "mito",
+      "rareza": "epica",
+      "nivel": 1,
+      "ataque": 9,
+      "defensa": 6,
+      "vida": 16,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 4
+      },
+      "costo": 3,
+      "descripcion": "Jötunn primordial que custodia la frontera de Muspelheim con una espada llameante.",
+      "fuente": "Edda poética (Völuspá, Vafþrúðnismál); Edda prosaica (Gylfaginning)",
+      "nota": "En Völuspá y Gylfaginning avanza desde el sur durante el Ragnarök y enfrenta a Freyr.",
+      "itemDesbloqueable": {
+        "id": "item_surtr",
+        "categoria": "cuerpo",
+        "nombre": "Aspecto de Muspelheim",
+        "color": "#dc2626",
+        "sprite": {
+          "paleta": {
+            "o": "#1c1917",
+            "r": "#dc2626",
+            "n": "#f97316",
+            "g": "#facc15",
+            "k": "#44403c"
+          },
+          "matriz": [
+            "...oo......oo...",
+            "....orooooro....",
+            "....okkkkkko....",
+            "....okrrrrko....",
+            "....okgkkgko....",
+            "....okkkkkko....",
+            ".....okkkko.....",
+            "....ookkkkoo....",
+            "...oknkkkknko...",
+            "...okrnkknrko...",
+            "...okkkkkkkko...",
+            "....orrrrrro....",
+            "....orr..rro....",
+            "....okk..kko....",
+            "....onn..nno....",
+            "................"
+          ]
+        }
+      }
+    }
+  ],
+  "jefe": {
+    "id": "jefe_surtr",
+    "nombre": "Surtr",
+    "cultura": "Nórdica",
+    "posicion": {
+      "x": 9,
+      "y": 1
+    },
+    "color": "#f97316",
+    "colorBorde": "#7c2d12",
+    "statsBase": {
+      "vida": 82,
+      "ataque": 10,
+      "defensa": 5
+    },
+    "statsPorEscalado": {
+      "vida": 16,
+      "ataque": 2,
+      "defensa": 1
+    },
+    "nivelEscalado": 0,
+    "topeEscalado": 5,
+    "debilidades": [
+      {
+        "id": "escudo_fuego_muspell",
+        "nombre": "Muralla de Muspelheim",
+        "pista": "El invierno de Skaði y las aguas de Njörðr deben unirse en el mismo turno para templar su fuego.",
+        "requisito": [
+          "skadi",
+          "njordr"
+        ]
+      },
+      {
+        "id": "escudo_vigilia_bifrost",
+        "nombre": "Paso de Bifröst",
+        "pista": "El vigilante Heimdall junto a Freyr enfrentan al gigante que avanza hacia el puente.",
+        "requisito": [
+          "heimdall",
+          "freyr"
+        ]
+      },
+      {
+        "id": "escudo_llama_crepusculo",
+        "nombre": "Llama del Crepúsculo",
+        "pista": "Combina una carta de curación (curar) con una de daño extra (dano_extra) para resistir y golpear tras el fuego.",
+        "requisito": [
+          "curar",
+          "dano_extra"
+        ]
+      }
+    ],
+    "recompensa": "odin",
+    "cartaJefeId": "surtr",
+    "fuente": "Edda poética (Völuspá, Vafþrúðnismál); Edda prosaica (Gylfaginning)"
+  },
+  "figurasVeneradasAparte": [
+    {
+      "nombre": "Odín, Thor, Freyja, Freyr, Frigg y Týr",
+      "nota": "En comunidades neopaganas contemporáneas (Ásatrú / Heathenry) estas deidades principales reciben culto vivo moderno. En este archivo se incluyen Freyr y Odín exclusivamente desde su registro histórico-literario medieval (Eddas) para que decidas si mantenerlos o sustituirlos."
+    }
+  ]
+}

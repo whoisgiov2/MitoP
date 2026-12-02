@@ -1,0 +1,237 @@
+/* === ESTILOS DE MAPA, HUD Y NOTIFICACIONES === */
+#hud-mapa {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background-color: #1a202c;
+  border: 1px solid #2d3748;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+#indicador-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+#indicador-mapa strong {
+  color: #ecc94b;
+  font-size: 13px;
+}
+
+#minimapa-canvas {
+  display: block;
+  background-color: #0b0d12;
+  border: 1px solid #4a5568;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex-shrink: 0;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+#minimapa-canvas.actualizando {
+  opacity: 0.72;
+  transform: scale(1.04);
+}
+
+.mapa-cartas-badge {
+  background-color: #12151c;
+  border: 1px solid #ecc94b;
+  color: #fefcbf;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.mapa-cartas-badge.anim-pulso,
+#contador-cartas.anim-pulso {
+  animation: pulsoContador 380ms ease;
+}
+
+#banner-mapa {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background-color: rgba(11, 13, 18, 0.92);
+  border: 2px solid #ecc94b;
+  color: #f7fafc;
+  padding: 6px 14px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms ease, transform 240ms ease, visibility 240ms ease;
+  z-index: 18;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+#banner-mapa.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.banner-mapa-titulo {
+  color: #ecc94b;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.banner-mapa-sub {
+  color: #cbd5e0;
+  font-size: 11px;
+}
+
+#overlay-carta-recogida {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  z-index: 25;
+  perspective: 600px;
+}
+
+.carta-recogida-visual {
+  width: 196px;
+  background-color: #161b26;
+  border: 3px solid #ecc94b;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  box-shadow: 0 0 24px rgba(236, 201, 75, 0.45);
+  animation: cartaSubirGirar 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.carta-recogida-visual.rareza-comun {
+  border-color: #94a3b8;
+  box-shadow: 0 0 18px rgba(148, 163, 184, 0.45);
+}
+
+.carta-recogida-visual.rareza-rara {
+  border-color: #3b82f6;
+  box-shadow: 0 0 22px rgba(59, 130, 246, 0.55);
+}
+
+.carta-recogida-visual.rareza-epica {
+  border-color: #ecc94b;
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.65);
+}
+
+.carta-recogida-visual.secreta-especial {
+  box-shadow: 0 0 32px rgba(250, 204, 21, 0.9), 0 0 12px rgba(56, 189, 248, 0.7);
+}
+
+.carta-recogida-visual.volando {
+  transition: transform 420ms ease-in, opacity 420ms ease-in;
+  transform: translate(190px, -90px) scale(0.18) rotate(12deg);
+  opacity: 0;
+}
+
+.carta-recogida-nombre {
+  font-size: 14px;
+  font-weight: bold;
+  color: #f7fafc;
+}
+
+.carta-recogida-cultura {
+  font-size: 12px;
+  color: #cbd5e0;
+}
+
+.carta-recogida-nivel {
+  font-size: 12px;
+  font-weight: bold;
+  color: #68d391;
+}
+
+#aviso-item-desbloqueado {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  max-width: 260px;
+  background-color: rgba(17, 24, 39, 0.95);
+  border: 2px solid #63b3ed;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 220ms ease, transform 220ms ease, visibility 220ms ease;
+  z-index: 24;
+}
+
+#aviso-item-desbloqueado.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+
+#transicion-fundido {
+  position: absolute;
+  inset: 0;
+  background-color: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+  z-index: 10;
+}
+
+#transicion-fundido.activa {
+  opacity: 1;
+}
+
+#vista-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.mapa-resumen-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.mapa-stat-caja {
+  background-color: #12151c;
+  border: 1px solid #4a5568;
+  padding: 7px 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mapa-lista-item {
+  background-color: #12151c;
+  border: 1px solid #2d3748;
+  padding: 6px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mapa-lista-item.actual {
+  border-color: #ecc94b;
+}

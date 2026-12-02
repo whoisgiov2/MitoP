@@ -1,0 +1,477 @@
+{
+  "cultura": "Mexica",
+  "archivoReferencia": "Estadisticas_Dioses_Nordicos_Mexicanos_1_a_10_archivos/sheet004.htm",
+  "cartas": [
+    {
+      "id": "paynal",
+      "nombre": "Paynal",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 6,
+      "defensa": 3,
+      "vida": 10,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 2
+      },
+      "costo": 1,
+      "descripcion": "Enviado y lugarteniente ritual de Huitzilopochtli durante la festividad de Panquetzaliztli.",
+      "fuente": "Códice Florentino (Bernardino de Sahagún, Libros I y II)",
+      "nota": "Las crónicas coloniales lo describen actuando en nombre de Huitzilopochtli en procesiones rápidas entre barrios de Tenochtitlan.",
+      "itemDesbloqueable": {
+        "id": "item_paynal",
+        "categoria": "cabeza",
+        "nombre": "Penacho de Colibrí Veloz",
+        "color": "#38bdf8",
+        "sprite": {
+          "paleta": {
+            "o": "#0c4a6e",
+            "b": "#38bdf8",
+            "g": "#facc15"
+          },
+          "matriz": [
+            "....oooooooo....",
+            "...obbbbbbbbo...",
+            "....oggggggo....",
+            "....ob....bo....",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "huehuecoyotl",
+      "nombre": "Huehuecóyotl",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 5,
+      "defensa": 3,
+      "vida": 11,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 2
+      },
+      "costo": 1,
+      "descripcion": "Deidad asociada a la música, la danza, el ingenio y la trecena 4 Cuauhtli del tonalpohualli.",
+      "fuente": "Códice Borbónico; Códice Telleriano-Remensis",
+      "nota": "Su carácter ambivalente combina astucia, patronazgo de los cantos y ruptura del orden cotidiano.",
+      "itemDesbloqueable": {
+        "id": "item_huehuecoyotl",
+        "categoria": "cabeza",
+        "nombre": "Máscara de Coyote Viejo",
+        "color": "#f59e0b",
+        "sprite": {
+          "paleta": {
+            "o": "#451a03",
+            "m": "#f59e0b",
+            "c": "#fef3c7",
+            "k": "#78350f"
+          },
+          "matriz": [
+            "....oo....oo....",
+            "....omm..mmo....",
+            "....ommmmmmo....",
+            "....omccccmo....",
+            "....omommomo....",
+            "....omkcckmo....",
+            ".....okmmko.....",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "itztlacoliuhqui",
+      "nombre": "Itztlacoliuhqui",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 6,
+      "defensa": 5,
+      "vida": 11,
+      "habilidad": {
+        "tipo": "escudo",
+        "valor": 2
+      },
+      "costo": 2,
+      "descripcion": "Numen de la obsidiana curva, el frío nocturno y el castigo impartido con los ojos vendados.",
+      "fuente": "Códice Borbónico; Códice Telleriano-Remensis; Códice Borgia",
+      "nota": "En los códices del Grupo Borgia y nahuas del Centro de México aparece ligado a Tlahuizcalpantecuhtli y a las heladas.",
+      "itemDesbloqueable": {
+        "id": "item_itztlacoliuhqui",
+        "categoria": "arma",
+        "nombre": "Cuchillo de Obsidiana Curva",
+        "color": "#64748b",
+        "sprite": {
+          "paleta": {
+            "o": "#0f172a",
+            "s": "#64748b",
+            "w": "#cbd5e1",
+            "m": "#78350f"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "............oo..",
+            "...........oswo.",
+            "...........oswo.",
+            "............swo.",
+            "............oso.",
+            "...........ooooo",
+            ".............m..",
+            ".............o..",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coyolxauhqui",
+      "nombre": "Coyolxauhqui",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "comun",
+      "nivel": 1,
+      "ataque": 6,
+      "defensa": 4,
+      "vida": 11,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 2
+      },
+      "costo": 2,
+      "descripcion": "Figura central del mito de Coatepec identificada por sus cascabeles en las mejillas.",
+      "fuente": "Códice Florentino (Libro III); monolito del Templo Mayor de Tenochtitlan",
+      "nota": "Se sigue la versión mexica de Coatepec; su vínculo estricto con la Luna es una interpretación iconográfica frecuente.",
+      "itemDesbloqueable": {
+        "id": "item_coyolxauhqui",
+        "categoria": "torso",
+        "nombre": "Pectoral de Cascabeles",
+        "color": "#c084fc",
+        "sprite": {
+          "paleta": {
+            "o": "#3b0764",
+            "p": "#c084fc",
+            "g": "#facc15"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "....ooppppoo....",
+            "....opgppgpo....",
+            "....oppppppo....",
+            "....oggppggo....",
+            "....ooppppoo....",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "xiuhtecuhtli",
+      "nombre": "Xiuhtecuhtli",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "rara",
+      "nivel": 1,
+      "ataque": 7,
+      "defensa": 5,
+      "vida": 13,
+      "habilidad": {
+        "tipo": "curar",
+        "valor": 3
+      },
+      "costo": 2,
+      "descripcion": "Señor de la turquesa, el fuego del hogar y la renovación cíclica del tiempo en la ceremonia del Fuego Nuevo.",
+      "fuente": "Códice Florentino (Libros I y VII); Códice Borgia",
+      "nota": "Compartía funciones con Huehuetéotl, advocación ancestral del fuego viejo en el Altiplano Central.",
+      "itemDesbloqueable": {
+        "id": "item_xiuhtecuhtli",
+        "categoria": "torso",
+        "nombre": "Coraza de Turquesa y Fuego",
+        "color": "#14b8a6",
+        "sprite": {
+          "paleta": {
+            "o": "#134e4a",
+            "t": "#14b8a6",
+            "r": "#f97316",
+            "g": "#facc15"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "....oottttoo....",
+            "....ottrrtto....",
+            "....otgrrgto....",
+            "....otttttto....",
+            "....oottttoo....",
+            "................",
+            "................",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mixcoatl",
+      "nombre": "Mixcóatl",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "rara",
+      "nivel": 1,
+      "ataque": 7,
+      "defensa": 5,
+      "vida": 12,
+      "habilidad": {
+        "tipo": "escudo",
+        "valor": 3
+      },
+      "costo": 2,
+      "descripcion": "Serpiente de Nube, deidad de la caza, el arco y el cielo nocturno vinculada a tradiciones tolteca-chichimecas.",
+      "fuente": "Leyenda de los Soles; Historia de los mexicanos por sus pinturas; Anales de Cuauhtitlan",
+      "nota": "En Tlaxcala y Huejotzingo recibió culto principal bajo el nombre de Camaxtli.",
+      "itemDesbloqueable": {
+        "id": "item_mixcoatl",
+        "categoria": "arma",
+        "nombre": "Arco de la Vía Láctea",
+        "color": "#e2e8f0",
+        "sprite": {
+          "paleta": {
+            "o": "#334155",
+            "w": "#e2e8f0",
+            "b": "#7dd3fc"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "............oo..",
+            "...........obbo.",
+            "...........ob.wo",
+            "............b.w.",
+            "............b.w.",
+            "............b.w.",
+            "............b.w.",
+            "............b.w.",
+            "...........ob.wo",
+            "...........obbo.",
+            "............oo..",
+            "................",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "huitzilopochtli",
+      "nombre": "Huitzilopochtli",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "epica",
+      "nivel": 1,
+      "ataque": 9,
+      "defensa": 5,
+      "vida": 16,
+      "habilidad": {
+        "tipo": "escudo",
+        "valor": 4
+      },
+      "costo": 3,
+      "descripcion": "Deidad tutelar mexica asociada al Sol y a la guerra, portadora de la serpiente de fuego Xiuhcóatl.",
+      "fuente": "Códice Florentino (Libro III); Crónica Mexicáyotl; Códice Boturini",
+      "nota": "Se sigue el relato mexica de su nacimiento en Coatepec; su culto cobró centralidad tras la consolidación de Tenochtitlan.",
+      "itemDesbloqueable": {
+        "id": "item_huitzilopochtli",
+        "categoria": "capa",
+        "nombre": "Manto de Xiuhcóatl",
+        "color": "#f97316",
+        "sprite": {
+          "paleta": {
+            "o": "#7c2d12",
+            "r": "#f97316",
+            "g": "#facc15",
+            "a": "#ef4444"
+          },
+          "matriz": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "...oooooooooo...",
+            "..oggggggggggo..",
+            ".orrrrrrrrrrrro.",
+            ".orrrggaaggrrro.",
+            ".orraaggggaarro.",
+            ".orrrrrrrrrrrro.",
+            "..orrrrrrrrrro..",
+            "..orggrrrrggro..",
+            "...oooooooooo...",
+            "................"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tezcatlipoca",
+      "nombre": "Tezcatlipoca",
+      "cultura": "Mexica",
+      "origen": "mito",
+      "rareza": "epica",
+      "nivel": 1,
+      "ataque": 9,
+      "defensa": 5,
+      "vida": 15,
+      "habilidad": {
+        "tipo": "dano_extra",
+        "valor": 4
+      },
+      "costo": 3,
+      "descripcion": "Espejo Humeante, deidad de la noche, el destino cambiante, la providencia y la obsidiana.",
+      "fuente": "Códice Florentino (Libros I y III); Historia de los mexicanos por sus pinturas; Leyenda de los Soles",
+      "nota": "Aparece en múltiples advocaciones (Tezcatlipoca Negro, Rojo, Azul y Blanco); aquí se toma su advocación nocturna principal.",
+      "itemDesbloqueable": {
+        "id": "item_tezcatlipoca",
+        "categoria": "cuerpo",
+        "nombre": "Aspecto del Espejo Humeante",
+        "color": "#f43f5e",
+        "sprite": {
+          "paleta": {
+            "o": "#09090b",
+            "k": "#27272a",
+            "r": "#f43f5e",
+            "g": "#facc15",
+            "c": "#94a3b8"
+          },
+          "matriz": [
+            "................",
+            ".....oooooo.....",
+            "....okkkkkko....",
+            "....okkkkkko....",
+            "....okrkkrko....",
+            "....okccccko....",
+            ".....oggggo.....",
+            "....ookkkkoo....",
+            "...okkkkkkkko...",
+            "...okrccccrko...",
+            "...okkkkkkkko...",
+            "....orrrrrro....",
+            "....orr..rro....",
+            "....okk..kko....",
+            "....ogg..ggo....",
+            "................"
+          ]
+        }
+      }
+    }
+  ],
+  "jefe": {
+    "id": "jefe_tezcatlipoca",
+    "nombre": "Tezcatlipoca",
+    "cultura": "Mexica",
+    "posicion": {
+      "x": 14,
+      "y": 12
+    },
+    "color": "#f43f5e",
+    "colorBorde": "#881337",
+    "statsBase": {
+      "vida": 84,
+      "ataque": 10,
+      "defensa": 4
+    },
+    "statsPorEscalado": {
+      "vida": 16,
+      "ataque": 2,
+      "defensa": 1
+    },
+    "nivelEscalado": 0,
+    "topeEscalado": 5,
+    "debilidades": [
+      {
+        "id": "escudo_espejo_humo",
+        "nombre": "Espejo Humeante",
+        "pista": "El Fuego Nuevo de Xiuhtecuhtli junto a las estrellas de Mixcóatl disipan su humo nocturno.",
+        "requisito": [
+          "xiuhtecuhtli",
+          "mixcoatl"
+        ]
+      },
+      {
+        "id": "escudo_filo_obsidiana",
+        "nombre": "Filo de Obsidiana",
+        "pista": "La obsidiana curva de Itztlacoliuhqui unida a la astucia de Huehuecóyotl quiebra su engaño.",
+        "requisito": [
+          "itztlacoliuhqui",
+          "huehuecoyotl"
+        ]
+      },
+      {
+        "id": "escudo_velo_nocturno",
+        "nombre": "Velo de la Noche",
+        "pista": "La celeridad de Paynal y los cascabeles de Coyolxauhqui rompen su invisibilidad.",
+        "requisito": [
+          "paynal",
+          "coyolxauhqui"
+        ]
+      }
+    ],
+    "recompensa": "huitzilopochtli",
+    "cartaJefeId": "tezcatlipoca",
+    "fuente": "Códice Florentino (Libros I y III); Historia de los mexicanos por sus pinturas; Leyenda de los Soles"
+  },
+  "figurasVeneradasAparte": [
+    {
+      "nombre": "Tláloc, Chalchiuhtlicue, Centéotl y Coatlicue (Tonantzin)",
+      "nota": "En comunidades nahuas contemporáneas persisten prácticas rituales agrícolas vinculadas a la lluvia, los manantiales, el maíz y la tierra sagrada (Tonantzin). Se dejan fuera del set principal para que decidas su inclusión."
+    },
+    {
+      "nombre": "Ometéotl, Quetzalcóatl y Xipe Tótec",
+      "nota": "Reciben veneración o referencia espiritual viva en grupos contemporáneos de mexicanidad y neomexicanidad. Si decides no incluirlos en el juego, pueden omitirse sin afectar este set."
+    }
+  ]
+}
