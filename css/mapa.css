@@ -1,15 +1,20 @@
 /* === ESTILOS DE MAPA, HUD Y NOTIFICACIONES === */
 #hud-mapa {
-  width: 100%;
-  max-width: 960px;
+  display: none;
+}
+
+#barra-economia {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  background-color: #1a202c;
-  border: 1px solid #2d3748;
-  padding: 6px 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 12px;
+  background-color: rgba(12, 16, 26, 0.78);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  padding: 4px 8px;
+}
+
+.eco-item strong {
+  color: #facc15;
 }
 
 #indicador-mapa {
@@ -234,4 +239,37 @@
 
 .mapa-lista-item.actual {
   border-color: #ecc94b;
+}
+
+/* === ICONOS PIXEL ART (STREAMLINE PIXEL 16x16) === */
+.ico-pixel {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.ico-pixel-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.eco-item,
+.hud-btn-mini,
+.hud-sec-btn,
+.seccion-nav-btn,
+.btn-categoria,
+#panel-seccion-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#barra-secciones-botones .hud-sec-btn,
+#panel-seccion-nav .seccion-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }

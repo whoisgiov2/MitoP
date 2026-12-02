@@ -6,12 +6,20 @@
   let luzCanvas = null;
   let luzCtx = null;
 
-  function asegurarLuzCanvas() {
-    if (luzCanvas && luzCtx) return;
-    luzCanvas = document.createElement('canvas');
-    luzCanvas.width = Juego.config.ANCHO_LOGICO;
-    luzCanvas.height = Juego.config.ALTO_LOGICO;
-    luzCtx = luzCanvas.getContext('2d');
+  function asegurarLuzCanvas(ancho, alto) {
+    const w = Math.max(16, ancho || Juego.config.ANCHO_LOGICO);
+    const h = Math.max(16, alto || Juego.config.ALTO_LOGICO);
+    if (!luzCanvas || !luzCtx) {
+      luzCanvas = document.createElement('canvas');
+      luzCanvas.width = w;
+      luzCanvas.height = h;
+      luzCtx = luzCanvas.getContext('2d');
+      return;
+    }
+    if (luzCanvas.width !== w || luzCanvas.height !== h) {
+      luzCanvas.width = w;
+      luzCanvas.height = h;
+    }
   }
 
   function dibujarSitioEnMapa(ctx, sitio, px, py, tiempo, reducido) {
@@ -83,17 +91,21 @@
     }
   }
 
-  function dibujarSitiosYNpcsMapa(ctx, mapa, cam, tileSize, tiempo, reducido) {
+  function dibujarSitiosYNpcsMapa(ctx, mapa, cam, tileSize, tiempo, reducido, vista) {
+    const colsVis = vista ? vista.cols : Juego.config.MAPA_COLS;
+    const filasVis = vista ? vista.filas : Juego.config.MAPA_FILAS;
+    const offX = vista ? vista.offsetX || 0 : 0;
+    const offY = vista ? vista.offsetY || 0 : 0;
     const sitios = Juego.mapa.obtenerSitiosEnMapa(mapa.id);
     for (let i = 0; i < sitios.length; i++) {
       const s = sitios[i];
       if (!s.posicion) continue;
       const vx = s.posicion.x - cam.x;
       const vy = s.posicion.y - cam.y;
-      if (vx < 0 || vx >= Juego.config.MAPA_COLS || vy < 0 || vy >= Juego.config.MAPA_FILAS) {
+      if (vx < 0 || vx >= colsVis || vy < 0 || vy >= filasVis) {
         continue;
       }
-      dibujarSitioEnMapa(ctx, s, vx * tileSize, vy * tileSize, tiempo, reducido);
+      dibujarSitioEnMapa(ctx, s, offX + vx * tileSize, offY + vy * tileSize, tiempo, reducido);
     }
 
     const npcs = Juego.mapa.obtenerNpcsEnMapa(mapa.id);
@@ -103,11 +115,11 @@
       if (!pos) continue;
       const vx = pos.x - cam.x;
       const vy = pos.y - cam.y;
-      if (vx < 0 || vx >= Juego.config.MAPA_COLS || vy < 0 || vy >= Juego.config.MAPA_FILAS) {
+      if (vx < 0 || vx >= colsVis || vy < 0 || vy >= filasVis) {
         continue;
       }
-      const px = vx * tileSize;
-      const py = vy * tileSize;
+      const px = offX + vx * tileSize;
+      const py = offY + vy * tileSize;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
       ctx.fillRect(px + 3, py + 13, 10, 3);
       const bob = !reducido && Math.sin(tiempo * 2.5 + i * 1.4) > 0.68 ? -1 : 0;
@@ -120,24 +132,38 @@
     }
   }
 
-  function dibujarMascaraLuzCueva(ctx, mapa, cam, tileSize, tiempo, reducido) {
+  function dibujarMascaraLuzCueva(ctx, mapa, cam, tileSize, tiempo, reducido, vista) {
     if (!mapa || !mapa.visionLimitada) return;
-    asegurarLuzCanvas();
+    const W = vista ? vista.anchoLogico : Juego.config.ANCHO_LOGICO;
+    const H = vista ? vista.altoLogico : Juego.config.ALTO_LOGICO;
+    const offX = vista ? vista.offsetX || 0 : 0;
+    const offY = vista ? vista.offsetY || 0 : 0;
+    asegurarLuzCanvas(W, H);
 
-    const W = Juego.config.ANCHO_LOGICO;
-    const H = Juego.config.ALTO_LOGICO;
     const pj = Juego.nucleo.ANIM.personaje;
-    const pCx = Math.round((pj.renderX - cam.x) * tileSize + tileSize / 2);
-    const pCy = Math.round((pj.renderY - cam.y) * tileSize + tileSize / 2);
+    const pCx = Math.round(offX + (pj.renderX - cam.x) * tileSize + tileSize / 2);
+    const pCy = Math.round(offY + (pj.renderY - cam.y) * tileSize + tileSize / 2);
 
     let radio = mapa.radioLuzBase || 48;
+    let radioExtra = 0;
     for (const mejId of Juego.estado.mejorasExploracion || []) {
       const mej = Juego.datos.MEJORAS_EXPLORACION && Juego.datos.MEJORAS_EXPLORACION[mejId];
-      if (mej && mej.radioExtra) radio += mej.radioExtra;
+      if (mej && mej.radioExtra) {
+        radio += mej.radioExtra;
+        radioExtra += mej.radioExtra;
+      }
+    }
+    if (Juego.pasivas && typeof Juego.pasivas.modificador === 'function') {
+      radio = Juego.pasivas.modificador('exploracion', 'radio_luz_cueva', radio, {
+        extraAcumulado: radioExtra
+      });
     }
     const osc = reducido ? 0 : Math.sin(tiempo * 5.2) * 2;
     const radioFinal = Math.max(28, radio + osc);
 
+    luzCtx.save();
+    luzCtx.setTransform(1, 0, 0, 1, 0, 0);
+    luzCtx.globalAlpha = 1;
     luzCtx.globalCompositeOperation = 'source-over';
     luzCtx.clearRect(0, 0, W, H);
     luzCtx.fillStyle = 'rgba(3, 6, 14, 0.92)';
@@ -159,20 +185,21 @@
 
     for (const dec of mapa.decoraciones || []) {
       if (dec.tipo === 'antorcha' || dec.tipo === 'brasero') {
-        const ax = (dec.x - cam.x) * tileSize + 8;
-        const ay = (dec.y - cam.y) * tileSize + 8;
+        const ax = offX + (dec.x - cam.x) * tileSize + 8;
+        const ay = offY + (dec.y - cam.y) * tileSize + 8;
         perforarLuz(ax, ay, 24 + (reducido ? 0 : Math.sin(tiempo * 6 + dec.x) * 1.5));
       }
     }
 
     for (const s of Juego.mapa.obtenerSitiosEnMapa(mapa.id)) {
       if (s.tipo === 'monumento' && s.puzzleId && Juego.mapa.estaPuzzleResuelto(s.puzzleId)) {
-        const sx = (s.posicion.x - cam.x) * tileSize + 8;
-        const sy = (s.posicion.y - cam.y) * tileSize + 8;
+        const sx = offX + (s.posicion.x - cam.x) * tileSize + 8;
+        const sy = offY + (s.posicion.y - cam.y) * tileSize + 8;
         perforarLuz(sx, sy, 32);
       }
     }
 
+    luzCtx.restore();
     ctx.drawImage(luzCanvas, 0, 0);
   }
 

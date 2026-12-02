@@ -190,6 +190,9 @@
       if (!Juego.estado.zonasVisitadas.includes(destinoMapa.id)) {
         Juego.estado.zonasVisitadas.push(destinoMapa.id);
       }
+      if (Juego.pasivas && typeof Juego.pasivas.aplicarEfectoEntradaMapa === 'function') {
+        Juego.pasivas.aplicarEfectoEntradaMapa(destinoMapa);
+      }
       Juego.nucleo.guardarProgreso();
       Juego.ui.actualizarMapaUI();
       Juego.ui.mostrarBannerMapa(destinoMapa);
@@ -226,6 +229,9 @@
         const sitio = Juego.mapa.obtenerSitioEnTile(pos.x, pos.y);
         if (sitio && Juego.mapa.interactuarConSitio(sitio)) return;
       }
+
+      const hallazgo = obtenerHallazgoInteractuableEnTile(pos.x, pos.y);
+      if (hallazgo && recogerHallazgoObjeto(hallazgo)) return;
 
       const muro = obtenerObjetoEnTile(pos.x, pos.y, 'muro_secreto');
       if (muro && !esSecretoDescubierto(muro.id)) {
@@ -276,6 +282,125 @@
         return;
       }
     }
+
+    // Revisar también la casilla actual del jugador para hallazgos bajo los pies (oculto/excavación/cofre)
+    const hallazgoBajoPies = obtenerHallazgoInteractuableEnTile(
+      Juego.estado.jugador.x,
+      Juego.estado.jugador.y
+    );
+    if (hallazgoBajoPies) {
+      recogerHallazgoObjeto(hallazgoBajoPies);
+    }
+  }
+
+  function esHallazgoYaRecogido(obj) {
+    if (!obj) return true;
+    if (obj.cartaId) {
+      return Juego.estado.cartasObtenidas.includes(obj.cartaId);
+    }
+    if (obj.hallazgoId && Array.isArray(Juego.estado.hallazgosRecogidos)) {
+      return Juego.estado.hallazgosRecogidos.includes(obj.hallazgoId);
+    }
+    return false;
+  }
+
+  function obtenerHallazgoInteractuableEnTile(x, y) {
+    const mapa = obtenerMapaActual();
+    if (!mapa || !Array.isArray(mapa.objetos)) return null;
+    return (
+      mapa.objetos.find(
+        (obj) =>
+          obj.x === x &&
+          obj.y === y &&
+          (obj.tipo === 'hallazgo_cofre' ||
+            obj.tipo === 'hallazgo_excavacion' ||
+            obj.tipo === 'hallazgo_oculto') &&
+          !esHallazgoYaRecogido(obj)
+      ) || null
+    );
+  }
+
+  function registrarNotaViajeSiForanea(carta, foranea, origenViaje, mapaId) {
+    if (!foranea || !carta || typeof Juego.mapa.registrarEntradaDiario !== 'function') return;
+    const m = obtenerMapaPorId(mapaId || Juego.estado.mapaActual);
+    const nomMapa = m ? m.nombre : Juego.estado.mapaActual;
+    Juego.mapa.registrarEntradaDiario({
+      id: 'viaje_' + carta.id,
+      tipo: 'lore',
+      mapa: mapaId || Juego.estado.mapaActual,
+      titulo: 'Carta viajera: ' + carta.nombre,
+      texto:
+        carta.nombre +
+        ' pertenece originalmente a la mitología ' +
+        (origenViaje || carta.cultura) +
+        ', pero su rastro viajó hasta ' +
+        nomMapa +
+        '.'
+    });
+  }
+
+  function recogerHallazgoObjeto(obj) {
+    if (!obj || esHallazgoYaRecogido(obj)) return false;
+    if (!Array.isArray(Juego.estado.hallazgosRecogidos)) Juego.estado.hallazgosRecogidos = [];
+    if (obj.hallazgoId && !Juego.estado.hallazgosRecogidos.includes(obj.hallazgoId)) {
+      Juego.estado.hallazgosRecogidos.push(obj.hallazgoId);
+    }
+
+    const tileSize = Juego.config.TILE_SIZE;
+    const px = obj.x * tileSize + 8;
+    const py = obj.y * tileSize + 8;
+
+    if (obj.cartaId) {
+      const secreta = obj.tipo === 'hallazgo_oculto' || esCartaEnZonaSecreta(obj.x, obj.y);
+      const resultado = Juego.mapa.otorgarCarta(obj.cartaId);
+      if (!resultado) return false;
+      registrarNotaViajeSiForanea(
+        resultado.carta,
+        obj.foranea,
+        obj.origenViaje,
+        Juego.estado.mapaActual
+      );
+      const colorRar = Juego.config.COLORES_RAREZA[resultado.carta.rareza] || '#ecc94b';
+      Juego.nucleo.lanzarDestello(px, py, colorRar, 20);
+      Juego.nucleo.lanzarBrillos(px, py, colorRar, 12);
+      Juego.nucleo.lanzarChispas(px, py, '#ffffff', 10);
+      if (obj.tipo === 'hallazgo_excavacion') {
+        Juego.nucleo.lanzarPolvo(px, py, '#d6d3d1', 10);
+      }
+      Juego.nucleo.marcarMinimapaSucio();
+      Juego.nucleo.guardarProgreso();
+      Juego.ui.mostrarNotificacion(resultado.carta, resultado);
+      Juego.ui.mostrarAnimacionCartaRecogida(resultado, secreta);
+      Juego.ui.actualizarInventarioUI();
+      Juego.ui.actualizarVestuarioUI();
+      Juego.ui.actualizarMapaUI();
+      if (typeof Juego.ui.actualizarDiarioUI === 'function') Juego.ui.actualizarDiarioUI();
+      Juego.mapa.renderizar();
+      return true;
+    }
+
+    if (obj.tesoro && Juego.economia && typeof Juego.economia.cobrarTesoro === 'function') {
+      const claveT = 'hall_' + (obj.hallazgoId || obj.x + '_' + obj.y);
+      const resT = Juego.economia.cobrarTesoro(obj.tesoro, claveT);
+      Juego.nucleo.lanzarDestello(px, py, '#facc15', 16);
+      Juego.nucleo.lanzarBrillos(px, py, '#fef08a', 9);
+      Juego.nucleo.marcarMinimapaSucio();
+      Juego.nucleo.guardarProgreso();
+      const tituloT =
+        obj.tipo === 'hallazgo_cofre'
+          ? 'Cofre abierto'
+          : obj.tipo === 'hallazgo_excavacion'
+            ? 'Tesoro desenterrado'
+            : 'Hallazgo oculto';
+      Juego.ui.mostrarMensajeNotificacion(
+        tituloT,
+        (resT && resT.mensaje) || 'Has encontrado un tesoro.'
+      );
+      Juego.ui.actualizarMapaUI();
+      Juego.mapa.renderizar();
+      return true;
+    }
+    return false;
   }
 
   function verificarZonaSecreta() {
@@ -335,11 +460,32 @@
 
   function verificarRecoleccionCarta() {
     const entrada = obtenerCartaEnTile(Juego.estado.jugador.x, Juego.estado.jugador.y);
-    if (!entrada) return;
+    if (!entrada) {
+      const oculto = obtenerHallazgoInteractuableEnTile(
+        Juego.estado.jugador.x,
+        Juego.estado.jugador.y
+      );
+      if (oculto && oculto.tipo === 'hallazgo_oculto') {
+        recogerHallazgoObjeto(oculto);
+      }
+      return;
+    }
 
     const secreta = esCartaEnZonaSecreta(entrada.x, entrada.y);
     const resultado = Juego.mapa.otorgarCarta(entrada.cartaId);
     if (!resultado) return;
+    if (entrada.hallazgoId) {
+      if (!Array.isArray(Juego.estado.hallazgosRecogidos)) Juego.estado.hallazgosRecogidos = [];
+      if (!Juego.estado.hallazgosRecogidos.includes(entrada.hallazgoId)) {
+        Juego.estado.hallazgosRecogidos.push(entrada.hallazgoId);
+      }
+    }
+    registrarNotaViajeSiForanea(
+      resultado.carta,
+      entrada.foranea,
+      entrada.origenViaje,
+      Juego.estado.mapaActual
+    );
 
     const px = entrada.x * Juego.config.TILE_SIZE + 8;
     const py = entrada.y * Juego.config.TILE_SIZE + 8;
@@ -380,6 +526,10 @@
     esTransitable: esTransitable,
     obtenerCartaPorId: obtenerCartaPorId,
     obtenerCartaEnTile: obtenerCartaEnTile,
+    obtenerHallazgoInteractuableEnTile: obtenerHallazgoInteractuableEnTile,
+    esHallazgoYaRecogido: esHallazgoYaRecogido,
+    recogerHallazgoObjeto: recogerHallazgoObjeto,
+    registrarNotaViajeSiForanea: registrarNotaViajeSiForanea,
     obtenerJefePorId: obtenerJefePorId,
     obtenerJefeEnTile: obtenerJefeEnTile,
     obtenerResumenExploracion: obtenerResumenExploracion,

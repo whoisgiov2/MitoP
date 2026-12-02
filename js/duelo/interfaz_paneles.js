@@ -222,6 +222,18 @@
       els.forEach((e) => elsSel.add(e));
     }
 
+    const activosCount = (jefeEstado.escudos || []).filter((e) => e.activo).length;
+    const detEscudos = document.createElement('details');
+    detEscudos.className = 'detalle-plegable jefe-escudos-plegable';
+    const sumEscudos = document.createElement('summary');
+    sumEscudos.textContent =
+      'Rasgos / Escudos del jefe (' +
+      activosCount +
+      ' activos de ' +
+      (jefeEstado.escudos || []).length +
+      ')';
+    detEscudos.appendChild(sumEscudos);
+
     const listaEscudos = document.createElement('div');
     listaEscudos.className = 'jefe-escudos-lista';
     for (const escudo of jefeEstado.escudos) {
@@ -281,7 +293,8 @@
 
       listaEscudos.appendChild(cardEscudo);
     }
-    bloque.appendChild(listaEscudos);
+    detEscudos.appendChild(listaEscudos);
+    bloque.appendChild(detEscudos);
 
     if (Juego.duelo.estadoDuelo.ultimaPista) {
       const pista = document.createElement('div');

@@ -59,10 +59,18 @@
     const previewId = itemHoverPreviewId || Juego.estado.itemVestuarioSeleccionado;
     const itemPrev = previewId ? Juego.mapa.obtenerItemPorId(previewId) : null;
     const override = {};
-    let textoEstado = 'Mostrando equipo actual (' + orientacionPreview + ')';
-    if (itemPrev && Juego.mapa.estaItemDesbloqueado(itemPrev.id) && Juego.estado.equipo[itemPrev.categoria] !== itemPrev.id) {
-      override[itemPrev.categoria] = itemPrev.id;
-      textoEstado = 'Previsualizando: ' + itemPrev.nombre + ' (sin equipar)';
+    let textoEstado = 'Equipo actual (' + orientacionPreview + ')';
+    if (itemPrev) {
+      const estaEquipado = Juego.estado.equipo[itemPrev.categoria] === itemPrev.id;
+      const desbl = Juego.mapa.estaItemDesbloqueado(itemPrev.id);
+      if (!estaEquipado) {
+        override[itemPrev.categoria] = itemPrev.id;
+        textoEstado = desbl
+          ? 'Previsualizando: ' + itemPrev.nombre + ' (sin equipar — pulsa Equipar)'
+          : 'Previsualizando (bloqueado): ' + itemPrev.nombre + ' · Consigue: ' + (itemPrev.cartaNombre || 'exploración');
+      } else {
+        textoEstado = 'Equipado: ' + itemPrev.nombre + ' (' + orientacionPreview + ')';
+      }
     }
 
     const estadoEl = document.getElementById('vestuario-preview-estado');
@@ -209,8 +217,14 @@
       txtBox.className = 'vestuario-info';
 
       const nomBloq = document.createElement('div');
-      nomBloq.className = 'vestuario-nombre';
-      nomBloq.textContent = 'Ítem bloqueado';
+      nomBloq.className = 'vestuario-nombre ico-pixel-wrap';
+      if (Juego.ui && Juego.ui.iconos && typeof Juego.ui.iconos.obtener === 'function') {
+        const icoLock = Juego.ui.iconos.obtener('candado', { tamano: 14 });
+        if (icoLock && typeof icoLock === 'object') nomBloq.appendChild(icoLock);
+      }
+      const spNomBloq = document.createElement('span');
+      spNomBloq.textContent = 'Ítem bloqueado';
+      nomBloq.appendChild(spNomBloq);
 
       const reqCarta = document.createElement('div');
       reqCarta.className = 'vestuario-subtexto';
@@ -323,6 +337,7 @@
       btnEq.className = 'btn-equipar';
       btnEq.textContent = 'Equipar ' + item.nombre;
       btnEq.addEventListener('click', () => {
+        itemHoverPreviewId = null;
         Juego.mapa.equiparItem(item.id);
       });
       cont.appendChild(btnEq);
@@ -344,8 +359,15 @@
       if (Juego.estado.categoriaVestuario === categoria) {
         btn.classList.add('activa');
       }
-      btn.textContent = Juego.config.ETIQUETAS_CATEGORIA[categoria] || categoria;
+      if (Juego.ui && Juego.ui.iconos && typeof Juego.ui.iconos.obtener === 'function') {
+        const icoCat = Juego.ui.iconos.obtener(categoria, { tamano: 14 });
+        if (icoCat && typeof icoCat === 'object') btn.appendChild(icoCat);
+      }
+      const spCat = document.createElement('span');
+      spCat.textContent = Juego.config.ETIQUETAS_CATEGORIA[categoria] || categoria;
+      btn.appendChild(spCat);
       btn.addEventListener('click', () => {
+        itemHoverPreviewId = null;
         Juego.estado.categoriaVestuario = categoria;
         Juego.estado.itemVestuarioSeleccionado = Juego.estado.equipo[categoria] || null;
         actualizarVestuarioUI();
@@ -358,6 +380,9 @@
     if (!items.some((i) => i.id === Juego.estado.itemVestuarioSeleccionado)) {
       Juego.estado.itemVestuarioSeleccionado =
         Juego.estado.equipo[Juego.estado.categoriaVestuario] || (items[0] ? items[0].id : null);
+    }
+    if (itemHoverPreviewId && !items.some((i) => i.id === itemHoverPreviewId)) {
+      itemHoverPreviewId = null;
     }
 
     for (const item of items) {
@@ -372,19 +397,19 @@
       if (!desbloqueado) tarjeta.classList.add('bloqueado');
 
       tarjeta.addEventListener('click', () => {
+        itemHoverPreviewId = null;
         Juego.estado.itemVestuarioSeleccionado = item.id;
-        itemHoverPreviewId = desbloqueado ? item.id : null;
         actualizarVestuarioUI();
       });
       tarjeta.addEventListener('mouseenter', () => {
-        if (!desbloqueado) return;
         itemHoverPreviewId = item.id;
         renderizarPreviewVestuario();
       });
       tarjeta.addEventListener('mouseleave', () => {
-        if (!itemHoverPreviewId) return;
-        itemHoverPreviewId = null;
-        renderizarPreviewVestuario();
+        if (itemHoverPreviewId === item.id) {
+          itemHoverPreviewId = null;
+          renderizarPreviewVestuario();
+        }
       });
 
       const miniCanvas = document.createElement('canvas');
@@ -436,6 +461,7 @@
           btnEquipar.textContent = 'Equipar';
           btnEquipar.addEventListener('click', (evento) => {
             evento.stopPropagation();
+            itemHoverPreviewId = null;
             Juego.estado.itemVestuarioSeleccionado = item.id;
             Juego.mapa.equiparItem(item.id);
           });

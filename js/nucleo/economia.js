@@ -97,7 +97,15 @@
       Juego.estado.ingresosRepeticiones[claveFuente] = rep + 1;
     }
 
-    const total = Math.max(1, Math.round(aplicarFactorTasador(base) * factor));
+    const baseConTasador = Math.round(aplicarFactorTasador(base) * factor);
+    const conPasiva =
+      Juego.pasivas && typeof Juego.pasivas.modificador === 'function'
+        ? Juego.pasivas.modificador('economia', 'monedas_ganadas', baseConTasador, {
+            monedasBase: Math.round(base * factor),
+            claveFuente: claveFuente || null
+          })
+        : baseConTasador;
+    const total = Math.max(1, conPasiva);
     Juego.estado.monedas += total;
     actualizarBarraEconomiaUI(true);
     return total;
@@ -452,6 +460,10 @@
     return (tienda.articulos || [])
       .filter((a) => numCartas >= (a.minCartas || 0) && numJefes >= (a.minJefes || 0))
       .map((a) => {
+        const ajustarPrecio = (p) =>
+          typeof p === 'number' && p > 0 && Juego.pasivas && typeof Juego.pasivas.modificador === 'function'
+            ? Juego.pasivas.modificador('economia', 'precio_monedas', p)
+            : p;
         if (a.tipo === 'reliquia') {
           const rel = obtenerReliquiaPorId(a.reliquiaId);
           return rel
@@ -460,13 +472,13 @@
                 nombre: rel.nombre,
                 rareza: rel.rareza,
                 descripcion: rel.descripcion,
-                precioMonedas: rel.precioMonedas,
+                precioMonedas: ajustarPrecio(rel.precioMonedas),
                 precioEsencia: rel.precioEsencia || 0,
                 yaPoseido: Juego.estado.reliquiasPoseidas.includes(rel.id)
               }
             : null;
         }
-        return { ...a, yaPoseido: false };
+        return { ...a, precioMonedas: ajustarPrecio(a.precioMonedas), yaPoseido: false };
       })
       .filter(Boolean);
   }

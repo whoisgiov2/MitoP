@@ -132,11 +132,15 @@
         habilidadesPasivas.push(hab);
       }
     }
-    return {
+    const resumen = {
       statsTotales: statsTotales,
       habilidadesActivas: habilidadesActivas,
       habilidadesPasivas: habilidadesPasivas
     };
+    if (Juego.pasivas && typeof Juego.pasivas.inyectarPasivaEnResumenCombate === 'function') {
+      return Juego.pasivas.inyectarPasivaEnResumenCombate(resumen);
+    }
+    return resumen;
   }
 
   function obtenerItemPorId(id) {
@@ -165,6 +169,8 @@
     if (!item || !estaItemDesbloqueado(item.id)) return false;
 
     Juego.estado.equipo[item.categoria] = item.id;
+    Juego.estado.categoriaVestuario = item.categoria;
+    Juego.estado.itemVestuarioSeleccionado = item.id;
     actualizarCacheSpritesEquipo();
     Juego.nucleo.guardarProgreso();
     Juego.ui.actualizarVestuarioUI();
@@ -244,7 +250,13 @@
     const mapa = Juego.mapa.obtenerMapaActual();
     if (!mapa || !Array.isArray(mapa.objetos)) return;
     for (const obj of mapa.objetos) {
-      if (obj.tipo !== 'carta' || Juego.estado.cartasObtenidas.includes(obj.cartaId)) continue;
+      if (
+        (obj.tipo !== 'carta' && obj.tipo !== 'hallazgo_oculto' && obj.tipo !== 'hallazgo_excavacion') ||
+        !obj.cartaId ||
+        Juego.estado.cartasObtenidas.includes(obj.cartaId)
+      ) {
+        continue;
+      }
       const dist = Math.abs(obj.x - x) + Math.abs(obj.y - y);
       if (dist <= radio) {
         const carta = Juego.mapa.obtenerCartaPorId(obj.cartaId);
@@ -308,6 +320,17 @@
 
     Juego.estado.jugador.x = nx;
     Juego.estado.jugador.y = ny;
+    const mapaMov = Juego.mapa.obtenerMapaActual();
+    if (mapaMov && Juego.datos && typeof Juego.datos.obtenerZonaDeTile === 'function') {
+      const zId = Juego.datos.obtenerZonaDeTile(mapaMov, nx, ny);
+      if (!Juego.estado.zonasMapaVisitadas) Juego.estado.zonasMapaVisitadas = {};
+      if (!Array.isArray(Juego.estado.zonasMapaVisitadas[mapaMov.id])) {
+        Juego.estado.zonasMapaVisitadas[mapaMov.id] = [];
+      }
+      if (zId && !Juego.estado.zonasMapaVisitadas[mapaMov.id].includes(zId)) {
+        Juego.estado.zonasMapaVisitadas[mapaMov.id].push(zId);
+      }
+    }
     Juego.nucleo.iniciarPasoVisualPersonaje(prevX, prevY, dx);
     emitirPasosEnTile(nx, ny);
     Juego.nucleo.marcarMinimapaSucio();

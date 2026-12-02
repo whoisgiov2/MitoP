@@ -6,18 +6,31 @@
   let estadoPuzzleActual = null;
 
   function estaPuzzleAbierto() {
+    if (Juego.puzles && typeof Juego.puzles.estaPanelAbierto === 'function' && Juego.puzles.estaPanelAbierto()) {
+      return true;
+    }
     return Boolean(estadoPuzzleActual);
   }
 
   function obtenerPuzzlePorId(id) {
+    if (Juego.estado && Juego.estado.puzlesInstancias && Juego.estado.puzlesInstancias[id]) {
+      return Juego.estado.puzlesInstancias[id];
+    }
     return (Juego.datos.PUZZLES || []).find((p) => p.id === id) || null;
   }
 
   function cerrarPuzzle() {
     estadoPuzzleActual = null;
+    if (Juego.ui && Juego.ui.diario && typeof Juego.ui.diario.cerrarLateral === 'function') {
+      Juego.ui.diario.cerrarLateral();
+    }
+    if (Juego.puzles && typeof Juego.puzles.cerrarPanel === 'function') {
+      Juego.puzles.cerrarPanel();
+    }
     const modal = document.getElementById('modal-puzzle');
     if (modal) {
       modal.classList.add('oculto');
+      modal.classList.remove('vista-dividida');
       modal.replaceChildren();
     }
   }
@@ -52,7 +65,11 @@
     if (!Juego.mapa.estaPuzzleResuelto(puzzle.id)) {
       Juego.estado.puzzlesResueltos.push(puzzle.id);
     }
-    const premios = Juego.mapa.otorgarRecompensaSitio(puzzle.recompensa, sitio);
+    const cartasOtorgadas = [];
+    const premios = Juego.mapa.otorgarRecompensaSitio(puzzle.recompensa, sitio, {
+      diferirAnimacionCarta: true,
+      cartasOtorgadas: cartasOtorgadas
+    });
     if (sitio && sitio.posicion) {
       const px = sitio.posicion.x * Juego.config.TILE_SIZE + 8;
       const py = sitio.posicion.y * Juego.config.TILE_SIZE + 8;
@@ -61,12 +78,29 @@
       Juego.nucleo.sacudirMapa(2.0, 0.25);
     }
     cerrarPuzzle();
+    let pistasArchivadas = 0;
+    if (Juego.ui && Juego.ui.diario && typeof Juego.ui.diario.archivarPorPuzzle === 'function') {
+      pistasArchivadas = Juego.ui.diario.archivarPorPuzzle(puzzle.id) || 0;
+    }
     Juego.nucleo.marcarMinimapaSucio();
     Juego.nucleo.guardarProgreso();
-    Juego.ui.mostrarMensajeNotificacion(
-      '¡Puzzle resuelto: ' + puzzle.nombre + '!',
-      premios.length > 0 ? premios.join(' · ') : 'El mecanismo antiguo ha despertado.'
-    );
+    if (Juego.ui && Juego.ui.recompensas && typeof Juego.ui.recompensas.mostrarPuzzleCompletado === 'function') {
+      const mapaObj = sitio && sitio.mapa && Juego.mapa.obtenerMapaPorId ? Juego.mapa.obtenerMapaPorId(sitio.mapa) : null;
+      Juego.ui.recompensas.mostrarPuzzleCompletado({
+        puzzleId: puzzle.id,
+        nombre: puzzle.nombre,
+        cultura: (mapaObj && mapaObj.cultura) || 'central',
+        premios: premios,
+        cartas: cartasOtorgadas,
+        pistasArchivadas: pistasArchivadas,
+        feedback: 'El mecanismo antiguo ha despertado.'
+      });
+    } else {
+      Juego.ui.mostrarMensajeNotificacion(
+        '¡Puzzle resuelto: ' + puzzle.nombre + '!',
+        premios.length > 0 ? premios.join(' · ') : 'El mecanismo antiguo ha despertado.'
+      );
+    }
     Juego.ui.actualizarMapaUI();
     if (typeof Juego.ui.actualizarDiarioUI === 'function') {
       Juego.ui.actualizarDiarioUI();
@@ -114,6 +148,7 @@
         completarPuzzle(puzzle);
       } else {
         estadoPuzzleActual.errorMsg = 'Esa carta no despierta el monumento.';
+        estadoPuzzleActual.rechazoPendiente = true;
         renderizarPuzzle();
       }
     } else if (tipo === 'inscripcion') {
@@ -139,20 +174,36 @@
     modal.replaceChildren();
 
     const caja = document.createElement('div');
-    caja.className = 'modal-exploracion-caja';
+    caja.className = 'modal-exploracion-caja puzzle-columna-principal';
     caja.addEventListener('click', (e) => e.stopPropagation());
 
     const cab = document.createElement('div');
     cab.className = 'modal-exp-cabecera';
     const tit = document.createElement('strong');
     tit.textContent = puzzle.nombre + ' (' + puzzle.tipo + ')';
+    const accCab = document.createElement('div');
+    accCab.className = 'diario-filtros';
+    const btnDiario = document.createElement('button');
+    btnDiario.type = 'button';
+    btnDiario.className = 'btn-secundario ico-pixel-wrap';
+    if (Juego.ui && Juego.ui.iconos && typeof Juego.ui.iconos.obtener === 'function') {
+      const icoD = Juego.ui.iconos.obtener('diario', { tamano: 14 });
+      if (icoD && typeof icoD === 'object') btnDiario.appendChild(icoD);
+    }
+    const spD = document.createElement('span');
+    spD.textContent = 'Diario [J]';
+    btnDiario.appendChild(spD);
+    btnDiario.addEventListener('click', alternarDiarioPuzzle);
+    accCab.appendChild(btnDiario);
+
     const btnCerrar = document.createElement('button');
     btnCerrar.type = 'button';
     btnCerrar.className = 'btn-secundario';
     btnCerrar.textContent = 'Cerrar (Esc)';
     btnCerrar.addEventListener('click', cerrarPuzzle);
+    accCab.appendChild(btnCerrar);
     cab.appendChild(tit);
-    cab.appendChild(btnCerrar);
+    cab.appendChild(accCab);
 
     const desc = document.createElement('p');
     desc.className = 'tarjeta-descripcion';
@@ -263,31 +314,47 @@
       info.textContent = 'Muestra una carta de tu colección (no la perderás):';
       zona.appendChild(info);
 
-      const gridCartas = document.createElement('div');
-      gridCartas.className = 'puzzle-botones-grid';
-      if (Juego.estado.cartasObtenidas.length === 0) {
-        const sin = document.createElement('div');
-        sin.className = 'tarjeta-meta';
-        sin.textContent = 'Aún no tienes cartas para presentar aquí.';
-        zona.appendChild(sin);
-      } else {
-        for (const cid of Juego.estado.cartasObtenidas) {
-          const c = Juego.mapa.obtenerCartaPorId(cid);
-          if (!c) continue;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className =
-            estadoPuzzleActual.cartaSeleccionada === cid ? 'btn-primario' : 'btn-secundario';
-          btn.textContent = c.nombre + ' (' + c.cultura + ')';
-          btn.addEventListener('click', () => {
-            estadoPuzzleActual.cartaSeleccionada = cid;
-            estadoPuzzleActual.errorMsg = '';
-            evaluarSolucionActual();
-          });
-          gridCartas.appendChild(btn);
+      const relIds = Array.isArray(puzzle.inscripcionesRelacionadas) ? puzzle.inscripcionesRelacionadas : [];
+      const tieneInscripcionDiario = relIds.some((insId) =>
+        (Juego.estado.diario || []).some((d) => d && d.id === insId)
+      );
+      const pistaDescubierta = obtenerProgresoPista(puzzle.id) >= 1 || tieneInscripcionDiario;
+      const req = Array.isArray(puzzle.solucion)
+        ? { tokens: puzzle.solucion }
+        : { token: puzzle.solucion };
+      const rechazar = Boolean(estadoPuzzleActual.rechazoPendiente);
+      estadoPuzzleActual.rechazoPendiente = false;
+
+      const selWrap = document.createElement('div');
+      selWrap.className = 'puzle-altar-selector-wrap';
+      const propsSelector = {
+        cartasDisponibles: Juego.estado.cartasObtenidas || [],
+        requisito: req,
+        pistaDescubierta: pistaDescubierta,
+        cartaSeleccionadaId: estadoPuzzleActual.cartaSeleccionada || null,
+        mostrarRechazo: rechazar,
+        textoConfirmar: 'Presentar carta',
+        alAbrirDiario: alternarDiarioPuzzle,
+        alCerrar: cerrarPuzzle,
+        alSeleccionar: (carta) => {
+          estadoPuzzleActual.cartaSeleccionada = carta ? carta.id : null;
+          estadoPuzzleActual.errorMsg = '';
+        },
+        alConfirmar: (carta) => {
+          estadoPuzzleActual.cartaSeleccionada = carta ? carta.id : null;
+          estadoPuzzleActual.errorMsg = '';
+          evaluarSolucionActual();
         }
-        zona.appendChild(gridCartas);
+      };
+
+      const montado =
+        Juego.ui &&
+        Juego.ui.componentes &&
+        Juego.ui.componentes.montar('selector-cartas-puzzle', selWrap, propsSelector);
+      if (!montado && Juego.ui && Juego.ui.selectorCartasPuzzle) {
+        Juego.ui.selectorCartasPuzzle.montar(selWrap, propsSelector);
       }
+      zona.appendChild(selWrap);
     }
 
     caja.appendChild(zona);
@@ -330,6 +397,9 @@
   }
 
   function abrirPuzzle(puzzleId, sitio) {
+    if (Juego.puzles && typeof Juego.puzles.abrirPanel === 'function') {
+      return Juego.puzles.abrirPanel(puzzleId, sitio);
+    }
     const puzzle = obtenerPuzzlePorId(puzzleId);
     if (!puzzle) return false;
     estadoPuzzleActual = {
@@ -351,11 +421,30 @@
     }
   }
 
+  function alternarDiarioPuzzle() {
+    if (Juego.puzles && typeof Juego.puzles.estaPanelAbierto === 'function' && Juego.puzles.estaPanelAbierto()) {
+      return Juego.puzles.alternarDiarioLateral();
+    }
+    if (!estadoPuzzleActual || !Juego.ui || !Juego.ui.diario) return false;
+    if (Juego.ui.diario.estaLateralAbierto()) {
+      return !Juego.ui.diario.cerrarLateral();
+    }
+    const p = estadoPuzzleActual.puzzle;
+    const mapa = estadoPuzzleActual.sitio && Juego.mapa.obtenerMapaPorId
+      ? Juego.mapa.obtenerMapaPorId(estadoPuzzleActual.sitio.mapa)
+      : Juego.mapa.obtenerMapaActual && Juego.mapa.obtenerMapaActual();
+    return Juego.ui.diario.abrirLateral({
+      puzzleId: p.id,
+      culturaId: (mapa && mapa.cultura) || 'central'
+    });
+  }
+
   Object.assign(Juego.mapa, {
     estaPuzzleAbierto: estaPuzzleAbierto,
     obtenerPuzzlePorId: obtenerPuzzlePorId,
     abrirPuzzle: abrirPuzzle,
     cerrarPuzzle: cerrarPuzzle,
+    alternarDiarioPuzzle: alternarDiarioPuzzle,
     inicializarModalPuzzle: inicializarModalPuzzle
   });
 })();

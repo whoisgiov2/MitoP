@@ -71,6 +71,10 @@
   overflow-y: auto;
 }
 
+.dialogo-texto {
+  max-width: 45ch;
+}
+
 .modal-exp-cabecera,
 .dialogo-cabecera,
 .dialogo-pie {
@@ -146,4 +150,427 @@
 .puzzle-error {
   color: #fc8181;
   font-size: 12px;
+}
+
+.semilla-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.semilla-barra strong {
+  color: #fde047;
+  font-family: monospace;
+}
+
+#input-semilla-nueva {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  padding: 3px 6px;
+  font-size: 11px;
+  width: 132px;
+}
+
+.mapa-zonas-restantes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.diario-exploracion-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.diario-exp-chip {
+  background-color: #0f172a;
+  border: 1px solid #2d3748;
+  padding: 4px 6px;
+  font-size: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.puzle-frag-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.puzle-frag-iconos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.puzle-btn-glifo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+}
+
+.puzle-grid-cuadricula {
+  display: grid;
+  gap: 4px;
+  justify-content: start;
+}
+
+.puzle-celda {
+  min-width: 34px;
+  min-height: 34px;
+  background-color: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.puzle-celda-haz {
+  background-color: #422006;
+  border-color: #facc15;
+  color: #fde047;
+}
+
+.puzle-celda-muro {
+  background-color: #0b0f19;
+  color: #475569;
+  cursor: default;
+}
+
+.puzle-celda-espejo {
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.puzle-altar-fila {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background-color: #141c2b;
+  border: 1px solid #2d3748;
+}
+
+.puzle-select {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  padding: 5px 6px;
+  font-size: 12px;
+}
+
+.puzle-notas-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  padding: 6px;
+  font-size: 11px;
+  resize: vertical;
+}
+
+/* === GRIMORIO PIXEL ART DEL DIARIO Y ESCRITURA ANCESTRAL === */
+.grimorio-libro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background-color: #2b1a12;
+  border: 3px solid #78350f;
+  box-shadow: inset 0 0 0 2px #451a03, 0 8px 24px rgba(0, 0, 0, 0.72);
+  padding: 10px;
+  color: #f8fafc;
+  image-rendering: pixelated;
+}
+
+.grimorio-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid #92400e;
+  padding-bottom: 6px;
+}
+
+.grimorio-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fde047;
+  letter-spacing: 0.3px;
+}
+
+.grimorio-marcadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.grimorio-marcador {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: #1c1411;
+  color: #cbd5e1;
+  border: 2px solid #57341f;
+  padding: 5px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.grimorio-marcador:hover {
+  border-color: #eab308;
+  color: #fef08a;
+  transform: translateY(-1px);
+}
+
+.grimorio-marcador.activo {
+  background-color: #451a03;
+  border-color: #facc15;
+  color: #fde047;
+  font-weight: bold;
+}
+
+.grimorio-paginas-marco {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 12px 1fr;
+  gap: 0;
+  background-color: #1a1622;
+  border: 2px solid #92400e;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+
+.grimorio-paginas-marco.una-pagina {
+  grid-template-columns: 1fr;
+}
+
+.grimorio-lomo {
+  background: repeating-linear-gradient(
+    to bottom,
+    #451a03 0px,
+    #451a03 6px,
+    #78350f 6px,
+    #78350f 10px,
+    #2b1a12 10px,
+    #2b1a12 14px
+  );
+  border-left: 1px solid #1e140f;
+  border-right: 1px solid #1e140f;
+}
+
+.grimorio-pagina {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 220px;
+  max-height: 410px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #1b2232 0%, #151b28 100%);
+}
+
+.grimorio-libro.modo-lateral .grimorio-pagina {
+  max-height: 52vh;
+  min-height: 160px;
+}
+
+.grimorio-cambio-pagina {
+  animation: grimorioPasoPagina 190ms ease-out;
+}
+
+@keyframes grimorioPasoPagina {
+  from {
+    opacity: 0.35;
+    transform: translateX(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.grimorio-entrada {
+  background-color: #101622;
+  border: 1px solid #334155;
+  border-left: 3px solid #eab308;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.grimorio-entrada:hover {
+  border-color: #fde047;
+  background-color: #161f31;
+}
+
+.grimorio-entrada.prioridad-puzle {
+  border-color: #38bdf8;
+  border-left-color: #38bdf8;
+  background-color: #102036;
+}
+
+.grimorio-entrada.sellando {
+  animation: selloArchivo 260ms ease-out;
+}
+
+@keyframes selloArchivo {
+  0% { transform: scale(1); background-color: #161f31; }
+  45% { transform: scale(0.97); border-color: #f87171; background-color: #3b1721; }
+  100% { transform: scale(1); opacity: 0.72; }
+}
+
+.grimorio-texto {
+  max-width: 45ch;
+  line-height: 1.48;
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+.grimorio-pie-pagina {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed #475569;
+  font-size: 11px;
+}
+
+.grimorio-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: bold;
+  background-color: #450a0a;
+  color: #fca5a5;
+  border: 1px solid #dc2626;
+}
+
+.grimorio-grupo-archivo {
+  background-color: #0e1420;
+  border: 1px solid #334155;
+  padding: 6px 8px;
+}
+
+.grimorio-grupo-archivo summary {
+  cursor: pointer;
+  color: #fde047;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.grimorio-tira-glifos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background-color: #0b101b;
+  border: 1px solid #2d3748;
+}
+
+.glifo-ancestral {
+  display: inline-block;
+  vertical-align: middle;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.palabra-encriptada {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 3px;
+  margin: 0 1px;
+  background-color: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px dotted #94a3b8;
+  vertical-align: middle;
+}
+
+.palabra-recien-descifrada {
+  animation: descifradoPulso 450ms ease-out;
+}
+
+@keyframes descifradoPulso {
+  0% { background-color: rgba(250, 204, 21, 0.35); color: #fef08a; }
+  100% { background-color: transparent; color: inherit; }
+}
+
+/* === VISTA DIVIDIDA PUZZLE + GRIMORIO LATERAL === */
+#modal-puzzle.vista-dividida {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+}
+
+#modal-puzzle.vista-dividida .modal-exploracion-caja.puzzle-columna-principal {
+  flex: 1 1 460px;
+  max-width: 540px;
+  margin: 0;
+}
+
+.grimorio-lateral {
+  flex: 0 0 390px;
+  width: 390px;
+  max-width: 92vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: grimorioPasoPagina 180ms ease-out;
+}
+
+@media (max-width: 860px) {
+  .grimorio-paginas-marco {
+    grid-template-columns: 1fr;
+  }
+  .grimorio-lomo {
+    display: none;
+  }
+  #modal-puzzle.vista-dividida {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+  #modal-puzzle.vista-dividida .modal-exploracion-caja.puzzle-columna-principal {
+    max-height: 52vh;
+    width: 100%;
+  }
+  .grimorio-lateral {
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: 40vh;
+  }
+}
+
+body.efectos-reducidos .grimorio-cambio-pagina,
+body.efectos-reducidos .grimorio-entrada.sellando,
+body.efectos-reducidos .palabra-recien-descifrada,
+body.efectos-reducidos .grimorio-lateral {
+  animation: none !important;
 }

@@ -195,6 +195,17 @@
     titulo.textContent = 'Personaje (Equipo)';
     panel.appendChild(titulo);
 
+    if (Juego.pasivas && typeof Juego.pasivas.obtenerResumenPasivaUI === 'function') {
+      const pasUI = Juego.pasivas.obtenerResumenPasivaUI();
+      if (pasUI && pasUI.id) {
+        const badgePas = document.createElement('div');
+        badgePas.className = 'duelo-pasiva-chip';
+        badgePas.title = pasUI.descripcion + ' (' + pasUI.tope + ')';
+        badgePas.textContent = pasUI.icono + ' ' + pasUI.nombre;
+        panel.appendChild(badgePas);
+      }
+    }
+
     const grid = document.createElement('div');
     grid.className = 'carta-stats-grid';
     const pares = [
